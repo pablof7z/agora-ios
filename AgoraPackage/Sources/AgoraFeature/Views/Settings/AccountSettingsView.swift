@@ -1,8 +1,10 @@
 import NDKSwiftCore
+import NDKSwiftUI
 import SwiftUI
 
 struct AccountSettingsView: View {
-    @Environment(NostrManager.self) private var nostrManager
+    @Environment(\.ndk) private var ndk
+    @Environment(\.dismiss) private var dismiss
 
     @State private var pubkey: String?
     @State private var npub: String?
@@ -50,7 +52,8 @@ struct AccountSettingsView: View {
 
             Section {
                 Button(role: .destructive) {
-                    nostrManager.logout()
+                    ndk?.signer = nil
+                    dismiss()
                 } label: {
                     Label("Logout", systemImage: "rectangle.portrait.and.arrow.right")
                 }
@@ -59,9 +62,12 @@ struct AccountSettingsView: View {
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            if let user = await nostrManager.currentUser {
-                pubkey = user.pubkey
-                npub = try? user.npub()
+            guard let ndk else { return }
+            if let signer = ndk.signer {
+                pubkey = try? await signer.pubkey
+                if let pk = pubkey {
+                    npub = try? NDKUser(pubkey: pk, ndk: ndk).npub
+                }
             }
         }
     }

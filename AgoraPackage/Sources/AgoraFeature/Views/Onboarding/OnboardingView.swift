@@ -1,10 +1,9 @@
 import SwiftUI
-import NDKSwiftCore
+@preconcurrency import NDKSwiftCore
+import NDKSwiftUI
 
 public struct OnboardingView: View {
-    @Environment(NDK.self) private var ndk
-    @Environment(NDKAuthManager.self) private var authManager
-    @Environment(NDKProfileManager.self) private var profileManager
+    @Environment(\.ndk) private var ndk
     @Environment(SettingsManager.self) private var settings
 
     @State private var currentStep = 0
@@ -61,12 +60,21 @@ public struct OnboardingView: View {
         }
     }
 
+    @MainActor
     private func completeOnboarding() async {
+        guard let ndk else { return }
+
         do {
+            AgoraLogger.shared.info("onboarding_start", category: .onboarding, context: [
+                "has_invite": String(invite != nil),
+                "has_profile_name": String(!profileName.isEmpty)
+            ])
+
             // Create account if not authenticated
-            if !authManager.isAuthenticated {
+            if ndk.signer == nil {
                 let signer = try NDKPrivateKeySigner.generate()
-                _ = try await authManager.addSession(signer)
+                ndk.signer = signer
+                AgoraLogger.shared.info("keypair_generated", category: .onboarding)
             }
 
             // Publish profile
@@ -74,28 +82,31 @@ public struct OnboardingView: View {
 
             // Accept invite if present
             if let invite = invite {
-                let inviteService = InviteService(ndk: ndk)
-                try await inviteService.acceptInvite(invite)
+                try await InviteService(ndk: ndk).acceptInvite(invite)
             }
 
             settings.hasCompletedOnboarding = true
+            AgoraLogger.shared.info("onboarding_complete", category: .onboarding)
         } catch {
-            print("Onboarding error: \(error)")
+            AgoraLogger.shared.error("onboarding_failed", category: .onboarding, error: error)
         }
     }
 
+    @MainActor
     private func publishProfile() async throws {
-        let name = profileName
-        let about = profileAbout
-        let (event, _) = try await ndk.publish { builder in
+        guard let ndk else { return }
+
+        var content: [String: String] = [:]
+        if !profileName.isEmpty { content["name"] = profileName }
+        if !profileAbout.isEmpty { content["about"] = profileAbout }
+
+        let jsonData = try JSONEncoder().encode(content)
+        let jsonString = String(data: jsonData, encoding: .utf8)!
+
+        _ = try await ndk.publish { builder in
             builder
                 .kind(0)
-                .content("""
-                {"name":"\(name)","about":"\(about)"}
-                """)
+                .content(jsonString)
         }
-
-        // Update profile manager cache with the new metadata
-        await profileManager.processMetadataEvent(event)
     }
 }

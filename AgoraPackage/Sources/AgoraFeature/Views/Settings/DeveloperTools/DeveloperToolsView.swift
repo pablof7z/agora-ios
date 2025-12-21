@@ -1,9 +1,10 @@
-import NDKSwiftCore
+@preconcurrency import NDKSwiftCore
+import NDKSwiftUI
 import NDKSwiftNostrDB
 import SwiftUI
 
 struct DeveloperToolsView: View {
-    @Environment(NostrManager.self) private var nostrManager
+    @Environment(\.ndk) private var ndk
 
     @State private var stats: NdbStat?
     @State private var databaseSize: Int64 = 0
@@ -51,6 +52,10 @@ struct DeveloperToolsView: View {
                 NavigationLink(destination: NetworkTrafficView()) {
                     ToolRow(icon: "arrow.left.arrow.right", title: "Network Traffic", subtitle: "Raw Nostr protocol messages", color: .red)
                 }
+
+                NavigationLink(destination: TracingSettingsView()) {
+                    ToolRow(icon: "chart.line.uptrend.xyaxis", title: "OpenTelemetry Tracing", subtitle: "Distributed tracing and observability", color: .indigo)
+                }
             }
 
             Section("Quick Actions") {
@@ -91,20 +96,21 @@ struct DeveloperToolsView: View {
     }
 
     private func refreshStats() async {
+        guard let ndk else { return }
         isLoading = true
 
-        if let cache = nostrManager.ndk.cache as? NDKNostrDBCache {
-            stats = cache.getStats()
-            databaseSize = cache.getDatabaseSize()
-            cachePath = cache.getCachePath()
+        if let cache = ndk.cache as? NDKNostrDBCache {
+            stats = await cache.getStats()
+            databaseSize = await cache.getDatabaseSize()
+            cachePath = await cache.getCachePath()
         } else {
             stats = nil
             databaseSize = 0
             cachePath = nil
         }
 
-        relayCount = await nostrManager.ndk.relays.count
-        if let signer = nostrManager.ndk.signer {
+        relayCount = await ndk.relays.count
+        if let signer = ndk.signer {
             signerPubkey = try? await signer.pubkey
         }
         isLoading = false

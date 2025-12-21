@@ -1,13 +1,16 @@
 import SwiftUI
-import NDKSwiftCore
+@preconcurrency import NDKSwiftCore
+@preconcurrency import NDKSwiftCashu
 
 public struct WalletTabView: View {
-    @Environment(NDK.self) private var ndk
+    @Environment(\.ndk) private var ndk
     @Environment(SettingsManager.self) private var settings
 
     @State private var nwcManager: NWCWalletManager?
-    @State private var cashuManager: CashuWalletManager?
+    @State private var cashuWallet: NIP60Wallet?
     @State private var sparkManager = SparkWalletManager()
+    @State private var cashuBalance: Int64 = 0
+    @State private var isCashuConnected = false
 
     public init() {}
 
@@ -22,10 +25,14 @@ public struct WalletTabView: View {
                         NWCSetupView(manager: nwcManager)
                     }
                 case .cashu:
-                    if let manager = cashuManager, manager.isConnected {
-                        CashuWalletView(manager: manager)
+                    if isCashuConnected {
+                        CashuWalletView(
+                            balance: cashuBalance,
+                            onRefresh: refreshCashuBalance,
+                            onDisconnect: disconnectCashu
+                        )
                     } else {
-                        CashuSetupView(manager: cashuManager)
+                        CashuSetupView(onConnect: connectCashu)
                     }
                 case .spark:
                     SparkSetupView(manager: sparkManager)
@@ -53,13 +60,36 @@ public struct WalletTabView: View {
             }
         }
         .task {
+            guard let ndk else { return }
             nwcManager = NWCWalletManager(ndk: ndk)
-            cashuManager = CashuWalletManager(ndk: ndk)
 
             // Try to restore connections
             try? await nwcManager?.connect()
-            try? await cashuManager?.connect()
         }
+    }
+
+    private func connectCashu() async {
+        guard let ndk else { return }
+        do {
+            let wallet = try NIP60Wallet(ndk: ndk)
+            try await wallet.load()
+            cashuWallet = wallet
+            isCashuConnected = true
+            await refreshCashuBalance()
+        } catch {
+            print("Failed to connect Cashu wallet: \(error)")
+        }
+    }
+
+    private func refreshCashuBalance() async {
+        guard let wallet = cashuWallet else { return }
+        cashuBalance = (try? await wallet.getBalance()) ?? 0
+    }
+
+    private func disconnectCashu() {
+        cashuWallet = nil
+        isCashuConnected = false
+        cashuBalance = 0
     }
 }
 
@@ -126,8 +156,7 @@ struct NWCSetupView: View {
 }
 
 struct CashuSetupView: View {
-    let manager: CashuWalletManager?
-    @State private var mintURL = "https://mint.minibits.cash/Bitcoin"
+    let onConnect: () async -> Void
     @State private var isConnecting = false
     @State private var errorMessage: String?
 
@@ -143,15 +172,10 @@ struct CashuSetupView: View {
                 .font(.title2)
                 .fontWeight(.semibold)
 
-            Text("Your Cashu wallet stores ecash tokens. Add a mint to get started.")
+            Text("Your NIP-60 Cashu wallet stores ecash tokens on Nostr relays.")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal)
-
-            TextField("Mint URL", text: $mintURL)
-                .textFieldStyle(.roundedBorder)
-                .autocapitalization(.none)
                 .padding(.horizontal)
 
             if let error = errorMessage {
@@ -164,23 +188,18 @@ struct CashuSetupView: View {
                 Task {
                     isConnecting = true
                     errorMessage = nil
-                    do {
-                        try await manager?.connect()
-                        try await manager?.addMint(url: mintURL)
-                    } catch {
-                        errorMessage = error.localizedDescription
-                    }
+                    await onConnect()
                     isConnecting = false
                 }
             } label: {
                 if isConnecting {
                     ProgressView()
                 } else {
-                    Text("Setup Wallet")
+                    Text("Connect Wallet")
                 }
             }
             .buttonStyle(.borderedProminent)
-            .disabled(mintURL.isEmpty || isConnecting)
+            .disabled(isConnecting)
 
             Spacer()
         }
@@ -282,14 +301,14 @@ struct NWCWalletView: View {
 }
 
 struct CashuWalletView: View {
-    let manager: CashuWalletManager
-    @State private var showingReceive = false
-    @State private var showingSend = false
+    let balance: Int64
+    let onRefresh: () async -> Void
+    let onDisconnect: () -> Void
 
     var body: some View {
         VStack(spacing: 24) {
             VStack(spacing: 8) {
-                Text("\(manager.walletBalance)")
+                Text("\(balance)")
                     .font(.system(size: 48, weight: .bold, design: .rounded))
                 Text("sats")
                     .font(.title3)
@@ -297,58 +316,21 @@ struct CashuWalletView: View {
             }
             .padding(.top, 40)
 
-            HStack(spacing: 20) {
-                Button {
-                    showingReceive = true
-                } label: {
-                    VStack {
-                        Image(systemName: "arrow.down.circle.fill")
-                            .font(.title)
-                        Text("Receive")
-                    }
+            Button {
+                Task {
+                    await onRefresh()
                 }
-                .buttonStyle(.bordered)
-
-                Button {
-                    showingSend = true
-                } label: {
-                    VStack {
-                        Image(systemName: "arrow.up.circle.fill")
-                            .font(.title)
-                        Text("Send")
-                    }
-                }
-                .buttonStyle(.bordered)
+            } label: {
+                Label("Refresh", systemImage: "arrow.clockwise")
             }
-
-            if !manager.configuredMints.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Mints")
-                        .font(.headline)
-                    ForEach(manager.configuredMints, id: \.self) { mint in
-                        Text(mint)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
-            }
+            .buttonStyle(.bordered)
 
             Spacer()
 
             Button("Disconnect", role: .destructive) {
-                Task {
-                    await manager.disconnect()
-                }
+                onDisconnect()
             }
             .padding(.bottom)
-        }
-        .sheet(isPresented: $showingReceive) {
-            CashuReceiveView(manager: manager)
-        }
-        .sheet(isPresented: $showingSend) {
-            CashuSendView(manager: manager)
         }
     }
 }
@@ -460,141 +442,6 @@ struct NWCSendView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(invoice.isEmpty || isSending)
-
-                Spacer()
-            }
-            .padding()
-            .navigationTitle("Send")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                }
-            }
-        }
-    }
-}
-
-struct CashuReceiveView: View {
-    let manager: CashuWalletManager
-    @Environment(\.dismiss) private var dismiss
-    @State private var tokenInput = ""
-    @State private var isReceiving = false
-    @State private var errorMessage: String?
-
-    var body: some View {
-        NavigationStack {
-            VStack(spacing: 20) {
-                Text("Paste a Cashu token to receive")
-                    .font(.headline)
-
-                TextField("cashuA...", text: $tokenInput, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
-                    .lineLimit(3...6)
-                    .padding()
-
-                if let error = errorMessage {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
-
-                Button {
-                    Task {
-                        isReceiving = true
-                        errorMessage = nil
-                        do {
-                            try await manager.receiveToken(tokenInput)
-                            dismiss()
-                        } catch {
-                            errorMessage = error.localizedDescription
-                        }
-                        isReceiving = false
-                    }
-                } label: {
-                    if isReceiving {
-                        ProgressView()
-                    } else {
-                        Text("Receive Token")
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(tokenInput.isEmpty || isReceiving)
-
-                Spacer()
-            }
-            .padding()
-            .navigationTitle("Receive")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                }
-            }
-        }
-    }
-}
-
-struct CashuSendView: View {
-    let manager: CashuWalletManager
-    @Environment(\.dismiss) private var dismiss
-    @State private var amount = ""
-    @State private var token: String?
-    @State private var isSending = false
-    @State private var errorMessage: String?
-
-    var body: some View {
-        NavigationStack {
-            VStack(spacing: 20) {
-                if let token = token {
-                    Text("Token Created")
-                        .font(.headline)
-
-                    Text(token)
-                        .font(.system(.caption, design: .monospaced))
-                        .padding()
-                        .background(Color(.systemGray6))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-
-                    Button("Copy Token") {
-                        UIPasteboard.general.string = token
-                    }
-                    .buttonStyle(.borderedProminent)
-                } else {
-                    TextField("Amount (sats)", text: $amount)
-                        .keyboardType(.numberPad)
-                        .textFieldStyle(.roundedBorder)
-                        .padding()
-
-                    if let error = errorMessage {
-                        Text(error)
-                            .font(.caption)
-                            .foregroundStyle(.red)
-                    }
-
-                    Button {
-                        Task {
-                            isSending = true
-                            errorMessage = nil
-                            do {
-                                if let sats = Int64(amount) {
-                                    token = try await manager.createToken(amount: sats)
-                                }
-                            } catch {
-                                errorMessage = error.localizedDescription
-                            }
-                            isSending = false
-                        }
-                    } label: {
-                        if isSending {
-                            ProgressView()
-                        } else {
-                            Text("Create Token")
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(amount.isEmpty || isSending)
-                }
 
                 Spacer()
             }

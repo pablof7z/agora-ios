@@ -1,32 +1,9 @@
 import SwiftUI
-import NDKSwiftCore
-
-/// Sendable struct for transferring profile values across isolation boundaries
-struct ProfileValues: Sendable {
-    let name: String
-    let about: String
-    let picture: String
-    let nip05: String
-    let lud16: String
-}
-
-extension NDKProfileManager {
-    /// Load metadata and extract Sendable values within the actor
-    func loadMetadataValues(for pubkey: String) async -> ProfileValues? {
-        guard let metadata = await loadMetadata(for: pubkey) else { return nil }
-        return ProfileValues(
-            name: metadata.name ?? "",
-            about: metadata.about ?? "",
-            picture: metadata.picture ?? "",
-            nip05: metadata.nip05 ?? "",
-            lud16: metadata.lud16 ?? ""
-        )
-    }
-}
+@preconcurrency import NDKSwiftCore
+import NDKSwiftUI
 
 public struct EditProfileView: View {
-    @Environment(NDK.self) private var ndk
-    @Environment(NDKProfileManager.self) private var profileManager
+    @Environment(\.ndk) private var ndk
     @Environment(\.dismiss) private var dismiss
 
     @State private var name = ""
@@ -90,21 +67,24 @@ public struct EditProfileView: View {
     }
 
     private func loadCurrentProfile() async {
-        guard let signer = ndk.signer,
+        guard let ndk,
+              let signer = ndk.signer,
               let pubkey = try? await signer.pubkey else { return }
 
-        // Use profile manager to load cached profile
-        // The helper extracts values within the actor to avoid Sendable issues
-        if let values = await profileManager.loadMetadataValues(for: pubkey) {
-            name = values.name
-            about = values.about
-            picture = values.picture
-            nip05 = values.nip05
-            lud16 = values.lud16
+        let user = NDKUser(pubkey: pubkey, ndk: ndk)
+
+        if let profile = await user.profile {
+            name = profile.metadata?.name ?? ""
+            about = profile.metadata?.about ?? ""
+            picture = profile.metadata?.picture ?? ""
+            nip05 = profile.metadata?.nip05 ?? ""
+            lud16 = profile.metadata?.lud16 ?? ""
         }
     }
 
     private func saveProfile() async {
+        guard let ndk else { return }
+
         isSaving = true
         defer { isSaving = false }
 
@@ -115,24 +95,28 @@ public struct EditProfileView: View {
         if !nip05.isEmpty { profileContent["nip05"] = nip05 }
         if !lud16.isEmpty { profileContent["lud16"] = lud16 }
 
-        guard let jsonData = try? JSONSerialization.data(withJSONObject: profileContent),
+        guard let jsonData = try? JSONEncoder().encode(profileContent),
               let jsonString = String(data: jsonData, encoding: .utf8) else {
             return
         }
 
         do {
-            let (event, _) = try await ndk.publish { builder in
+            AgoraLogger.shared.info("profile_save_attempt", category: .profile, context: [
+                "has_name": String(!name.isEmpty),
+                "has_picture": String(!picture.isEmpty),
+                "has_nip05": String(!nip05.isEmpty)
+            ])
+
+            _ = try await ndk.publish { builder in
                 builder
                     .kind(0)
                     .content(jsonString)
             }
 
-            // Update profile manager cache with the new metadata
-            await profileManager.processMetadataEvent(event)
-
+            AgoraLogger.shared.info("profile_save_success", category: .profile)
             dismiss()
         } catch {
-            print("Failed to save profile: \(error)")
+            AgoraLogger.shared.error("profile_save_failed", category: .profile, error: error)
         }
     }
 }

@@ -1,13 +1,12 @@
 import SwiftUI
 import AgoraFeature
 import NDKSwiftCore
+import NDKSwiftUI
 import NDKSwiftNostrDB
 
 @main
 struct AgoraApp: App {
     @State private var ndk: NDK?
-    @State private var authManager: NDKAuthManager?
-    @State private var profileManager: NDKProfileManager?
     @State private var settingsManager = SettingsManager()
     @State private var isInitializing = true
 
@@ -16,11 +15,9 @@ struct AgoraApp: App {
             Group {
                 if isInitializing {
                     ProgressView("Connecting...")
-                } else if let ndk, let authManager, let profileManager {
+                } else if let ndk {
                     ContentView()
-                        .environment(ndk)
-                        .environment(authManager)
-                        .environment(profileManager)
+                        .ndk(ndk)
                         .environment(settingsManager)
                 } else {
                     Text("Failed to initialize")
@@ -41,16 +38,9 @@ struct AgoraApp: App {
             cache: cache
         )
 
-        let auth = NDKAuthManager(ndk: ndkInstance)
-        await auth.initialize()
-
-        let profile = NDKProfileManager(ndk: ndkInstance)
-
         await ndkInstance.connect()
 
         self.ndk = ndkInstance
-        self.authManager = auth
-        self.profileManager = profile
         self.isInitializing = false
     }
 }

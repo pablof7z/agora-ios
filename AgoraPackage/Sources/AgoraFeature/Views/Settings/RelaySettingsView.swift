@@ -1,14 +1,24 @@
-import NDKSwiftCore
+@preconcurrency import NDKSwiftCore
+import NDKSwiftUI
 import SwiftUI
 
 struct RelaySettingsView: View {
-    @Environment(NostrManager.self) private var nostrManager
+    @Environment(\.ndk) private var ndk
 
     @State private var relays: [RelayInfo] = []
     @State private var showAddRelay = false
     @State private var isLoading = true
 
     var body: some View {
+        if let ndk {
+            content(ndk: ndk)
+        } else {
+            ProgressView()
+        }
+    }
+
+    @ViewBuilder
+    private func content(ndk: NDK) -> some View {
         List {
             Section {
                 HStack {
@@ -34,8 +44,8 @@ struct RelaySettingsView: View {
                     ForEach(relays) { relay in
                         RelayRowView(relay: relay) {
                             Task {
-                                await nostrManager.ndk.removeRelay(relay.url)
-                                await loadRelays()
+                                await ndk.removeRelay(relay.url)
+                                await loadRelays(ndk: ndk)
                             }
                         }
                     }
@@ -55,27 +65,27 @@ struct RelaySettingsView: View {
         .navigationTitle("Relays")
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            await loadRelays()
+            await loadRelays(ndk: ndk)
         }
         .refreshable {
-            await loadRelays()
+            await loadRelays(ndk: ndk)
         }
         .sheet(isPresented: $showAddRelay) {
             AddRelayView { url in
                 Task {
-                    await nostrManager.ndk.addRelay(url)
-                    await loadRelays()
+                    await ndk.addRelay(url)
+                    await loadRelays(ndk: ndk)
                     showAddRelay = false
                 }
             }
         }
     }
 
-    private func loadRelays() async {
+    private func loadRelays(ndk: NDK) async {
         isLoading = true
         defer { isLoading = false }
 
-        let poolRelays = await nostrManager.ndk.relays
+        let poolRelays = await ndk.relays
         var infos: [RelayInfo] = []
 
         for relay in poolRelays {

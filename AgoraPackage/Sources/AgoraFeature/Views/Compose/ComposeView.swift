@@ -1,9 +1,9 @@
 import SwiftUI
-import NDKSwiftCore
+@preconcurrency import NDKSwiftCore
 import NDKSwiftUI
 
 public struct ComposeView: View {
-    @Environment(NDK.self) private var ndk
+    @Environment(\.ndk) private var ndk
     @Environment(\.dismiss) private var dismiss
 
     let replyTo: Post?
@@ -18,7 +18,7 @@ public struct ComposeView: View {
     public var body: some View {
         NavigationStack {
             VStack {
-                if let replyTo = replyTo {
+                if let replyTo = replyTo, let ndk {
                     HStack {
                         Text("Replying to")
                             .foregroundStyle(.secondary)
@@ -66,30 +66,43 @@ public struct ComposeView: View {
     }
 
     private func publish() async {
+        guard let ndk else { return }
+
         isPublishing = true
         defer { isPublishing = false }
 
         let contentToPublish = content
+        let kind = replyTo != nil ? AgoraConstants.EventKind.genericReply : AgoraConstants.EventKind.textNote
 
         do {
-            if let replyTo = replyTo {
-                _ = try await ndk.publish { builder in
-                    builder
-                        .kind(AgoraConstants.EventKind.genericReply)
-                        .content(contentToPublish)
-                        .tag(["e", replyTo.id, "", "root"])
-                        .tag(["p", replyTo.authorPubkey])
-                }
-            } else {
-                _ = try await ndk.publish { builder in
-                    builder
-                        .kind(AgoraConstants.EventKind.textNote)
-                        .content(contentToPublish)
+            AgoraLogger.shared.publishAttempt(kind: kind, contentLength: contentToPublish.count, hasReplyTo: replyTo != nil)
+
+            let (event, _) = try await TracingService.shared.withSpan("publish_post", attributes: [
+                "kind": String(kind),
+                "content_length": String(contentToPublish.count),
+                "is_reply": String(replyTo != nil)
+            ]) {
+                if let replyTo = replyTo {
+                    try await ndk.publish { builder in
+                        builder
+                            .kind(AgoraConstants.EventKind.genericReply)
+                            .content(contentToPublish)
+                            .tag(["e", replyTo.id, "", "root"])
+                            .tag(["p", replyTo.authorPubkey])
+                    }
+                } else {
+                    try await ndk.publish { builder in
+                        builder
+                            .kind(AgoraConstants.EventKind.textNote)
+                            .content(contentToPublish)
+                    }
                 }
             }
+
+            AgoraLogger.shared.publishSuccess(kind: kind, eventId: event.id)
             dismiss()
         } catch {
-            print("Publish error: \(error)")
+            AgoraLogger.shared.publishFailed(kind: kind, error: error)
         }
     }
 }

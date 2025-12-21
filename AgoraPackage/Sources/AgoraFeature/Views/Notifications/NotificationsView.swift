@@ -3,7 +3,7 @@ import NDKSwiftCore
 import NDKSwiftUI
 
 public struct NotificationsView: View {
-    @Environment(NDK.self) private var ndk
+    @Environment(\.ndk) private var ndk
     @State private var notifications: [NotificationItem] = []
     @State private var currentUserPubkey: String?
 
@@ -31,6 +31,7 @@ public struct NotificationsView: View {
             .navigationTitle("Notifications")
         }
         .task {
+            guard let ndk else { return }
             if let signer = ndk.signer,
                let pubkey = try? await signer.pubkey {
                 currentUserPubkey = pubkey
@@ -40,7 +41,7 @@ public struct NotificationsView: View {
     }
 
     private func loadNotifications() async {
-        guard let pubkey = currentUserPubkey else {
+        guard let ndk, let pubkey = currentUserPubkey else {
             return
         }
 
@@ -134,10 +135,17 @@ enum NotificationType {
 }
 
 struct NotificationRow: View {
-    @Environment(NDK.self) private var ndk
+    @Environment(\.ndk) private var ndk
     let notification: NotificationItem
 
     var body: some View {
+        if let ndk {
+            content(ndk: ndk)
+        }
+    }
+
+    @ViewBuilder
+    private func content(ndk: NDK) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: notification.type.icon)
                 .font(.title2)

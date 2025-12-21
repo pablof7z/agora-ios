@@ -1,9 +1,10 @@
-import NDKSwiftCore
+@preconcurrency import NDKSwiftCore
+import NDKSwiftUI
 import NDKSwiftNostrDB
 import SwiftUI
 
 struct NostrDBStatsView: View {
-    @Environment(NostrManager.self) private var nostrManager
+    @Environment(\.ndk) private var ndk
 
     @State private var stats: NdbStat?
     @State private var databaseSize: Int64 = 0
@@ -68,7 +69,7 @@ struct NostrDBStatsView: View {
                                 .font(.headline)
                         }
 
-                        if nostrManager.ndk.cache == nil {
+                        if ndk?.cache == nil {
                             Text("The cache was not initialized. Check app logs for initialization errors.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -97,9 +98,10 @@ struct NostrDBStatsView: View {
     }
 
     private func loadStats() async {
+        guard let ndk else { return }
         isLoading = true
 
-        let cache = nostrManager.ndk.cache
+        let cache = ndk.cache
 
         guard let nostrDBCache = cache as? NDKNostrDBCache else {
             stats = nil
@@ -107,10 +109,10 @@ struct NostrDBStatsView: View {
             return
         }
 
-        stats = nostrDBCache.getStats()
-        databaseSize = nostrDBCache.getDatabaseSize()
-        cachePath = nostrDBCache.getCachePath()
-        inMemoryCount = nostrDBCache.inMemoryEventCount
+        stats = await nostrDBCache.getStats()
+        databaseSize = await nostrDBCache.getDatabaseSize()
+        cachePath = await nostrDBCache.getCachePath()
+        inMemoryCount = await nostrDBCache.inMemoryEventCount
         isLoading = false
     }
 

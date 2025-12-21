@@ -1,9 +1,10 @@
-import NDKSwiftCore
+@preconcurrency import NDKSwiftCore
+import NDKSwiftUI
 import NDKSwiftNostrDB
 import SwiftUI
 
 struct EventInspectorView: View {
-    @Environment(NostrManager.self) private var nostrManager
+    @Environment(\.ndk) private var ndk
 
     @State private var searchText = ""
     @State private var searchType: SearchType = .content
@@ -124,9 +125,14 @@ struct EventInspectorView: View {
                 }
             }
         }
-        .sheet(item: $selectedEvent) { event in
-            NavigationStack {
-                EventDetailView(event: event)
+        .sheet(isPresented: Binding(
+            get: { selectedEvent != nil },
+            set: { if !$0 { selectedEvent = nil } }
+        )) {
+            if let event = selectedEvent {
+                NavigationStack {
+                    EventDetailView(event: event)
+                }
             }
         }
     }
@@ -152,10 +158,11 @@ struct EventInspectorView: View {
     }
 
     private func performSearch() async {
+        guard let ndk else { return }
         isLoading = true
         defer { isLoading = false }
 
-        guard let cache = nostrManager.ndk.cache as? NDKNostrDBCache else { return }
+        guard let cache = ndk.cache as? NDKNostrDBCache else { return }
 
         switch searchType {
         case .content:

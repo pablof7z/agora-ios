@@ -1,9 +1,9 @@
 import SwiftUI
-import NDKSwiftCore
+@preconcurrency import NDKSwiftCore
 import NDKSwiftUI
 
 public struct ThreadView: View {
-    @Environment(NDK.self) private var ndk
+    @Environment(\.ndk) private var ndk
     @Environment(\.dismiss) private var dismiss
 
     let post: Post
@@ -17,6 +17,15 @@ public struct ThreadView: View {
     }
 
     public var body: some View {
+        if let ndk {
+            content(ndk: ndk)
+        } else {
+            ProgressView()
+        }
+    }
+
+    @ViewBuilder
+    private func content(ndk: NDK) -> some View {
         VStack(spacing: 0) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -97,6 +106,8 @@ public struct ThreadView: View {
     }
 
     private func loadReplies() async {
+        guard let ndk else { return }
+
         let filter = NDKFilter(
             kinds: [AgoraConstants.EventKind.textNote, AgoraConstants.EventKind.genericReply],
             limit: 100,
@@ -118,13 +129,17 @@ public struct ThreadView: View {
     }
 
     private func sendReply() async {
+        guard let ndk else { return }
+
         let content = replyText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !content.isEmpty else { return }
 
         isSending = true
 
         do {
-            _ = try await ndk.publish { builder in
+            AgoraLogger.shared.publishAttempt(kind: AgoraConstants.EventKind.genericReply, contentLength: content.count, hasReplyTo: true)
+
+            let (event, _) = try await ndk.publish { builder in
                 builder
                     .kind(AgoraConstants.EventKind.genericReply)
                     .content(content)
@@ -132,10 +147,11 @@ public struct ThreadView: View {
                     .tag(["p", post.authorPubkey])
             }
 
+            AgoraLogger.shared.publishSuccess(kind: AgoraConstants.EventKind.genericReply, eventId: event.id)
             replyText = ""
             await loadReplies()
         } catch {
-            print("Reply error: \(error)")
+            AgoraLogger.shared.publishFailed(kind: AgoraConstants.EventKind.genericReply, error: error)
         }
 
         isSending = false
@@ -143,11 +159,18 @@ public struct ThreadView: View {
 }
 
 struct ReplyRow: View {
-    @Environment(NDK.self) private var ndk
+    @Environment(\.ndk) private var ndk
     let reply: Post
     let onProfileTap: () -> Void
 
     var body: some View {
+        if let ndk {
+            content(ndk: ndk)
+        }
+    }
+
+    @ViewBuilder
+    private func content(ndk: NDK) -> some View {
         HStack(alignment: .top, spacing: 12) {
             NDKUIProfilePicture(ndk: ndk, pubkey: reply.authorPubkey, size: 36)
                 .onTapGesture { onProfileTap() }

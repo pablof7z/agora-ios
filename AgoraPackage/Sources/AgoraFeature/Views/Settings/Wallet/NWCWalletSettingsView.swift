@@ -1,8 +1,9 @@
 import NDKSwiftCore
+import NDKSwiftUI
 import SwiftUI
 
 struct NWCWalletSettingsView: View {
-    @Environment(NostrManager.self) private var nostrManager
+    @Environment(\.ndk) private var ndk
 
     @State private var nwcManager: NWCWalletManager?
     @State private var connectionURI = ""
@@ -123,7 +124,8 @@ struct NWCWalletSettingsView: View {
         .navigationTitle("NWC Wallet")
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            nwcManager = NWCWalletManager(ndk: nostrManager.ndk)
+            guard let ndk else { return }
+            nwcManager = NWCWalletManager(ndk: ndk)
         }
     }
 

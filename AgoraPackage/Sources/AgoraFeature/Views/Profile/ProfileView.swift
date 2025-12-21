@@ -7,7 +7,7 @@ struct ProfileThreadDestination: Hashable {
 }
 
 public struct ProfileView: View {
-    @Environment(NDK.self) private var ndk
+    @Environment(\.ndk) private var ndk
 
     let pubkey: String?
 
@@ -33,7 +33,7 @@ public struct ProfileView: View {
         NavigationStack(path: $navigationPath) {
             ScrollView {
                 VStack(spacing: 20) {
-                    if !displayPubkey.isEmpty {
+                    if !displayPubkey.isEmpty, let ndk {
                         // Profile header
                         VStack(spacing: 12) {
                             NDKUIProfilePicture(ndk: ndk, pubkey: displayPubkey, size: 100)
@@ -122,6 +122,8 @@ public struct ProfileView: View {
     }
 
     private func loadProfile() async {
+        guard let ndk else { return }
+
         // Get current user's pubkey if not viewing someone else's profile
         if pubkey == nil {
             if let signer = ndk.signer,

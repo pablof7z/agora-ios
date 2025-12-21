@@ -1,5 +1,5 @@
 import Foundation
-import NDKSwiftCore
+@preconcurrency import NDKSwiftCore
 import Security
 
 /// NWC (Nostr Wallet Connect) wallet manager implementing NIP-47
@@ -194,43 +194,6 @@ public final class NWCWalletManager {
         }
     }
 
-    /// List wallet transactions with optional filtering
-    ///
-    /// - Parameters:
-    ///   - from: Filter transactions after this date
-    ///   - until: Filter transactions before this date
-    ///   - limit: Maximum number of transactions to return
-    ///   - offset: Number of transactions to skip
-    ///   - unpaid: Filter for unpaid invoices only
-    ///   - type: Filter by transaction type (incoming/outgoing)
-    /// - Returns: Array of transactions matching the filters
-    /// - Throws: `WalletError.notConnected` if not connected
-    public func listTransactions(
-        from: Date? = nil,
-        until: Date? = nil,
-        limit: Int? = nil,
-        offset: Int? = nil,
-        unpaid: Bool? = nil,
-        type: TransactionType? = nil
-    ) async throws -> [Transaction] {
-        guard isConnected, let wallet = nwcWallet else {
-            throw WalletError.notConnected
-        }
-
-        do {
-            return try await wallet.listTransactions(
-                from: from,
-                until: until,
-                limit: limit,
-                offset: offset,
-                unpaid: unpaid,
-                type: type
-            )
-        } catch {
-            throw WalletError.paymentFailed(error.localizedDescription)
-        }
-    }
-
     public func getInfo() async throws -> GetInfoResponse {
         guard isConnected, let wallet = nwcWallet else {
             throw WalletError.notConnected
@@ -301,5 +264,38 @@ public final class NWCWalletManager {
             kSecAttrAccount as String: keychainAccount
         ]
         SecItemDelete(query as CFDictionary)
+    }
+
+    /// List wallet transactions
+    ///
+    /// - Parameters:
+    ///   - from: Start date
+    ///   - until: End date
+    ///   - limit: Maximum number of transactions to return
+    ///   - offset: Number of transactions to skip
+    ///   - unpaid: Include unpaid invoices
+    ///   - type: Filter by transaction type (.incoming or .outgoing)
+    /// - Returns: Array of transactions
+    /// - Throws: `WalletError.notConnected` if not connected
+    public func listTransactions(
+        from: Date? = nil,
+        until: Date? = nil,
+        limit: Int? = nil,
+        offset: Int? = nil,
+        unpaid: Bool? = nil,
+        type: TransactionType? = nil
+    ) async throws -> sending [Transaction] {
+        guard isConnected, let wallet = nwcWallet else {
+            throw WalletError.notConnected
+        }
+
+        return try await wallet.listTransactions(
+            from: from,
+            until: until,
+            limit: limit,
+            offset: offset,
+            unpaid: unpaid,
+            type: type
+        )
     }
 }

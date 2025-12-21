@@ -8,7 +8,7 @@ struct CommunitySettingsView: View {
             Section {
                 ForEach(Array(AgoraConstants.communityRelays.keys.sorted()), id: \.self) { key in
                     if let community = AgoraConstants.communityRelays[key] {
-                        CommunityRow(
+                        SettingsCommunityRow(
                             key: key,
                             community: community,
                             isSelected: settings.selectedCommunity == key
@@ -45,7 +45,7 @@ struct CommunitySettingsView: View {
     }
 }
 
-private struct CommunityRow: View {
+private struct SettingsCommunityRow: View {
     let key: String
     let community: CommunityInfo
     let isSelected: Bool

@@ -1,7 +1,7 @@
 import Foundation
 import NDKSwiftCore
 
-public final class InviteService {
+public final class InviteService: @unchecked Sendable {
     private let ndk: NDK
 
     public init(ndk: NDK) {
@@ -56,6 +56,11 @@ public final class InviteService {
             throw InviteError.notAuthenticated
         }
 
+        await AgoraLogger.shared.info("invite_accept_attempt", category: .invite, context: [
+            "code": invite.code,
+            "inviter": String(invite.inviterPubkey.prefix(16))
+        ])
+
         let (event, _) = try await ndk.publish { builder in
             builder
                 .kind(Int(AgoraConstants.EventKind.inviteAcceptance))
@@ -65,7 +70,9 @@ public final class InviteService {
                 .tag(["code", invite.code])
         }
 
-        print("Published invite acceptance: \(event.id)")
+        await AgoraLogger.shared.info("invite_accepted", category: .invite, context: [
+            "event_id": String(event.id.prefix(16))
+        ])
     }
 }
 

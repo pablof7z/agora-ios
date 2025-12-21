@@ -5,39 +5,69 @@ struct LogViewerView: View {
     @State private var logs: [LogEntry] = []
     @State private var isCapturing = false
     @State private var selectedLevel: LogLevel? = nil
+    @State private var selectedCategory: NDKLogCategory? = nil
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        FilterChip(label: "All", isSelected: selectedLevel == nil) {
-                            selectedLevel = nil
-                        }
+            VStack(spacing: 8) {
+                HStack {
+                    Text("Level:")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
 
-                        ForEach(LogLevel.allCases, id: \.self) { level in
-                            FilterChip(
-                                label: level.rawValue,
-                                isSelected: selectedLevel == level,
-                                color: level.color
-                            ) {
-                                selectedLevel = level
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            FilterChip(label: "All", isSelected: selectedLevel == nil) {
+                                selectedLevel = nil
+                            }
+
+                            ForEach(LogLevel.allCases, id: \.self) { level in
+                                FilterChip(
+                                    label: level.rawValue,
+                                    isSelected: selectedLevel == level,
+                                    color: level.color
+                                ) {
+                                    selectedLevel = level
+                                }
                             }
                         }
                     }
-                    .padding(.horizontal)
+
+                    Spacer()
+
+                    Button {
+                        logs.removeAll()
+                    } label: {
+                        Image(systemName: "trash")
+                            .foregroundStyle(.red)
+                    }
                 }
 
-                Spacer()
+                HStack {
+                    Text("Category:")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
 
-                Button {
-                    logs.removeAll()
-                } label: {
-                    Image(systemName: "trash")
-                        .foregroundStyle(.red)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            FilterChip(label: "All", isSelected: selectedCategory == nil) {
+                                selectedCategory = nil
+                            }
+
+                            ForEach(commonCategories, id: \.self) { category in
+                                FilterChip(
+                                    label: category.rawValue,
+                                    isSelected: selectedCategory == category,
+                                    color: .purple
+                                ) {
+                                    selectedCategory = category
+                                }
+                            }
+                        }
+                    }
                 }
-                .padding(.trailing)
             }
+            .padding(.horizontal)
             .padding(.vertical, 8)
             .background(Color(.systemGroupedBackground))
 
@@ -51,7 +81,7 @@ struct LogViewerView: View {
                         .foregroundStyle(.secondary)
                     Text("No logs captured")
                         .foregroundStyle(.secondary)
-                    Text("Logs will appear here as they are generated")
+                    Text("NDK logs will appear here as they are generated")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                 }
@@ -85,6 +115,8 @@ struct LogViewerView: View {
                     isCapturing.toggle()
                     if isCapturing {
                         startCapturing()
+                    } else {
+                        stopCapturing()
                     }
                 } label: {
                     Image(systemName: isCapturing ? "pause.circle.fill" : "play.circle.fill")
@@ -96,37 +128,78 @@ struct LogViewerView: View {
             isCapturing = true
             startCapturing()
         }
+        .onDisappear {
+            stopCapturing()
+        }
+    }
+
+    private var commonCategories: [NDKLogCategory] {
+        [.relay, .subscription, .event, .cache, .auth, .connection, .network]
     }
 
     private var filteredLogs: [LogEntry] {
-        guard let level = selectedLevel else { return logs }
-        return logs.filter { $0.level == level }
+        var result = logs
+
+        if let level = selectedLevel {
+            result = result.filter { $0.level == level }
+        }
+
+        if let category = selectedCategory {
+            result = result.filter { $0.category == category.rawValue }
+        }
+
+        return result
     }
 
     private func startCapturing() {
-        // In a real implementation, this would subscribe to NDK's logging system
-        // For now, we'll add sample logs to demonstrate the UI
-        Task {
-            while isCapturing {
-                try? await Task.sleep(nanoseconds: 2_000_000_000)
-                if isCapturing {
-                    await MainActor.run {
-                        let sampleLogs = [
-                            LogEntry(level: .debug, message: "Relay connection established", source: "NDKPool"),
-                            LogEntry(level: .info, message: "Subscription created: sub_\(Int.random(in: 1000...9999))", source: "NDKSubscription"),
-                            LogEntry(level: .debug, message: "Received EVENT message", source: "NDKRelay"),
-                            LogEntry(level: .info, message: "Cache hit for profile", source: "NDKCache"),
-                        ]
-                        logs.append(sampleLogs.randomElement()!)
+        NDKLogger.setLogLevel(.trace)
+        NDKLogger.setLogHandler { [self] logMessage in
+            Task { @MainActor in
+                guard isCapturing else { return }
 
-                        // Keep only last 500 logs
-                        if logs.count > 500 {
-                            logs.removeFirst(logs.count - 500)
-                        }
-                    }
+                let entry = parseLogMessage(logMessage)
+                logs.append(entry)
+
+                if logs.count > 500 {
+                    logs.removeFirst(logs.count - 500)
                 }
             }
         }
+    }
+
+    private func stopCapturing() {
+        NDKLogger.setLogHandler(nil)
+        NDKLogger.setLogLevel(.info)
+    }
+
+    private func parseLogMessage(_ message: String) -> LogEntry {
+        var level: LogLevel = .info
+        var category = "GENERAL"
+        var content = message
+
+        if message.contains("[ERROR]") {
+            level = .error
+        } else if message.contains("[WARNING]") {
+            level = .warning
+        } else if message.contains("[DEBUG]") || message.contains("[TRACE]") {
+            level = .debug
+        }
+
+        for cat in NDKLogCategory.allCases {
+            if message.contains("[\(cat.rawValue)]") {
+                category = cat.rawValue
+                break
+            }
+        }
+
+        if let bracketEnd = message.lastIndex(of: "]") {
+            let afterBrackets = message.index(after: bracketEnd)
+            if afterBrackets < message.endIndex {
+                content = String(message[afterBrackets...]).trimmingCharacters(in: .whitespaces)
+            }
+        }
+
+        return LogEntry(level: level, message: content, source: category)
     }
 }
 
@@ -152,6 +225,7 @@ struct LogEntry: Identifiable {
     let level: LogLevel
     let message: String
     let source: String
+    var category: String { source }
 }
 
 private struct FilterChip: View {

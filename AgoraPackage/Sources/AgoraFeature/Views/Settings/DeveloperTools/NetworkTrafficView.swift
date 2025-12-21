@@ -116,6 +116,8 @@ struct NetworkTrafficView: View {
                     isCapturing.toggle()
                     if isCapturing {
                         startCapturing()
+                    } else {
+                        stopCapturing()
                     }
                 } label: {
                     Image(systemName: isCapturing ? "pause.circle.fill" : "play.circle.fill")
@@ -126,6 +128,9 @@ struct NetworkTrafficView: View {
         .onAppear {
             isCapturing = true
             startCapturing()
+        }
+        .onDisappear {
+            stopCapturing()
         }
         .sheet(item: $selectedMessage) { message in
             NavigationStack {
@@ -149,55 +154,76 @@ struct NetworkTrafficView: View {
     }
 
     private func startCapturing() {
-        // In a real implementation, this would hook into NDK's WebSocket communication
-        // For now, we'll add sample messages to demonstrate the UI
-        Task {
-            while isCapturing {
-                try? await Task.sleep(nanoseconds: 1_500_000_000)
-                if isCapturing {
-                    await MainActor.run {
-                        let sampleMessages = [
-                            NetworkMessage(
-                                direction: .sent,
-                                type: .req,
-                                relay: "wss://relay.damus.io",
-                                content: #"["REQ","sub_1234",{"kinds":[1],"limit":50}]"#
-                            ),
-                            NetworkMessage(
-                                direction: .received,
-                                type: .event,
-                                relay: "wss://relay.damus.io",
-                                content: #"["EVENT","sub_1234",{"id":"abc...","kind":1,"content":"Hello nostr!"}]"#
-                            ),
-                            NetworkMessage(
-                                direction: .received,
-                                type: .eose,
-                                relay: "wss://relay.primal.net",
-                                content: #"["EOSE","sub_1234"]"#
-                            ),
-                            NetworkMessage(
-                                direction: .sent,
-                                type: .event,
-                                relay: "wss://nos.lol",
-                                content: #"["EVENT",{"id":"def...","kind":1,"content":"Publishing a note"}]"#
-                            ),
-                            NetworkMessage(
-                                direction: .received,
-                                type: .ok,
-                                relay: "wss://nos.lol",
-                                content: #"["OK","def...",true,""]"#
-                            ),
-                        ]
-                        messages.append(sampleMessages.randomElement()!)
+        NDKLogger.setLogNetworkTraffic(true)
+        NDKLogger.setLogHandler { [self] logMessage in
+            Task { @MainActor in
+                guard isCapturing else { return }
 
-                        // Keep only last 500 messages
-                        if messages.count > 500 {
-                            messages.removeFirst(messages.count - 500)
-                        }
+                if let networkMessage = parseNetworkLog(logMessage) {
+                    messages.append(networkMessage)
+
+                    if messages.count > 500 {
+                        messages.removeFirst(messages.count - 500)
                     }
                 }
             }
         }
+    }
+
+    private func stopCapturing() {
+        NDKLogger.setLogNetworkTraffic(false)
+        NDKLogger.setLogHandler(nil)
+    }
+
+    private func parseNetworkLog(_ log: String) -> NetworkMessage? {
+        let isSending = log.contains("SENDING TO") || log.contains("📤")
+        let isReceiving = log.contains("RECEIVED FROM") || log.contains("📥")
+
+        guard isSending || isReceiving else { return nil }
+
+        let direction: MessageDirection = isSending ? .sent : .received
+
+        var relay = "unknown"
+        if let hostMatch = log.range(of: #"(SENDING TO|RECEIVED FROM) ([^\n:]+)"#, options: .regularExpression) {
+            let match = String(log[hostMatch])
+            let parts = match.components(separatedBy: " ")
+            if let last = parts.last {
+                relay = "wss://\(last.trimmingCharacters(in: CharacterSet(charactersIn: ":")))"
+            }
+        }
+
+        var rawContent = ""
+        if let rawMatch = log.range(of: #"RAW: (.+)"#, options: .regularExpression) {
+            rawContent = String(log[rawMatch]).replacingOccurrences(of: "RAW: ", with: "")
+        }
+
+        let type = detectMessageType(from: log, content: rawContent)
+
+        return NetworkMessage(
+            direction: direction,
+            type: type,
+            relay: relay,
+            content: rawContent.isEmpty ? log : rawContent
+        )
+    }
+
+    private func detectMessageType(from log: String, content: String) -> MessageType {
+        if log.contains("TYPE: REQ") || content.hasPrefix("[\"REQ\"") {
+            return .req
+        } else if log.contains("TYPE: EVENT") || content.hasPrefix("[\"EVENT\"") {
+            return .event
+        } else if log.contains("TYPE: EOSE") || content.hasPrefix("[\"EOSE\"") {
+            return .eose
+        } else if log.contains("TYPE: OK") || content.hasPrefix("[\"OK\"") {
+            return .ok
+        } else if log.contains("TYPE: NOTICE") || content.hasPrefix("[\"NOTICE\"") {
+            return .notice
+        } else if log.contains("TYPE: CLOSE") || content.hasPrefix("[\"CLOSE\"") {
+            return .close
+        } else if log.contains("TYPE: AUTH") || content.hasPrefix("[\"AUTH\"") {
+            return .auth
+        }
+        return .event
     }
 }
 

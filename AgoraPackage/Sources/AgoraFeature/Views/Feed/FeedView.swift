@@ -1,5 +1,5 @@
 import SwiftUI
-import NDKSwiftCore
+@preconcurrency import NDKSwiftCore
 import NDKSwiftUI
 
 public enum FeedContentType: String, CaseIterable, Identifiable {
@@ -22,7 +22,7 @@ public enum FeedContentType: String, CaseIterable, Identifiable {
 }
 
 public struct FeedView: View {
-    @Environment(NDK.self) private var ndk
+    @Environment(\.ndk) private var ndk
     @Environment(SettingsManager.self) private var settings
 
     @State private var feedService: FeedService?
@@ -33,6 +33,15 @@ public struct FeedView: View {
     public init() {}
 
     public var body: some View {
+        if let ndk {
+            content(ndk: ndk)
+        } else {
+            ProgressView()
+        }
+    }
+
+    @ViewBuilder
+    private func content(ndk: NDK) -> some View {
         NavigationStack(path: $navigationPath) {
             VStack(spacing: 0) {
                 // Content type picker

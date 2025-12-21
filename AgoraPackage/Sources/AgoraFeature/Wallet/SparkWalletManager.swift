@@ -1,4 +1,4 @@
-import BreezSdkSpark
+@preconcurrency import BreezSdkSpark
 import Foundation
 import MnemonicSwift
 import Network
@@ -345,7 +345,9 @@ public final class SparkWalletManager: Sendable {
             let response = try await sdk.listFiatRates()
             fiatRates = response.rates
         } catch {
-            print("[Spark] Failed to fetch fiat rates: \(error)")
+            AgoraLogger.shared.warning("fiat_rates_fetch_failed", category: .wallet, context: [
+                "error": String(describing: error)
+            ])
         }
     }
 
@@ -418,7 +420,10 @@ public final class SparkWalletManager: Sendable {
             throw SparkWalletError.notConnected
         }
 
-        print("[Spark] Creating invoice with amount: \(amountSats) sats, description: \(description ?? "nil")")
+        AgoraLogger.shared.info("invoice_create_attempt", category: .wallet, context: [
+            "amount_sats": String(amountSats),
+            "has_description": String(description != nil)
+        ])
 
         let response = try await sdk.receivePayment(
             request: ReceivePaymentRequest(
@@ -429,8 +434,10 @@ public final class SparkWalletManager: Sendable {
             )
         )
 
-        print("[Spark] Generated invoice: \(response.paymentRequest)")
-        print("[Spark] Invoice length: \(response.paymentRequest.count) characters")
+        AgoraLogger.shared.info("invoice_created", category: .wallet, context: [
+            "amount_sats": String(amountSats),
+            "invoice_length": String(response.paymentRequest.count)
+        ])
 
         return response.paymentRequest
     }
@@ -440,7 +447,9 @@ public final class SparkWalletManager: Sendable {
             throw SparkWalletError.notConnected
         }
 
-        print("[Spark] Creating open invoice, description: \(description ?? "nil")")
+        AgoraLogger.shared.info("open_invoice_create_attempt", category: .wallet, context: [
+            "has_description": String(description != nil)
+        ])
 
         let response = try await sdk.receivePayment(
             request: ReceivePaymentRequest(
@@ -451,8 +460,9 @@ public final class SparkWalletManager: Sendable {
             )
         )
 
-        print("[Spark] Generated open invoice: \(response.paymentRequest)")
-        print("[Spark] Invoice length: \(response.paymentRequest.count) characters")
+        AgoraLogger.shared.info("open_invoice_created", category: .wallet, context: [
+            "invoice_length": String(response.paymentRequest.count)
+        ])
 
         return response.paymentRequest
     }
@@ -561,16 +571,27 @@ public final class SparkWalletManager: Sendable {
                 }
             }
 
-            print("[Spark] Payment succeeded: \(payment.amount) sats")
+            AgoraLogger.shared.info("payment_succeeded", category: .wallet, context: [
+                "amount_sats": payment.amount.description,
+                "type": payment.paymentType == .receive ? "receive" : "send"
+            ])
         case let .paymentFailed(payment):
             error = "Payment failed. Please check your balance and try again."
-            print("[Spark] Payment failed: \(payment.id)")
+            AgoraLogger.shared.warning("payment_failed", category: .wallet, context: [
+                "payment_id": String(payment.id.prefix(16))
+            ])
         case let .paymentPending(payment):
-            print("[Spark] Payment pending: \(payment.amount) sats")
+            AgoraLogger.shared.debug("payment_pending", category: .wallet, context: [
+                "amount_sats": payment.amount.description
+            ])
         case let .unclaimedDeposits(deposits):
-            print("[Spark] Unclaimed deposits: \(deposits.count)")
+            AgoraLogger.shared.info("unclaimed_deposits", category: .wallet, context: [
+                "count": String(deposits.count)
+            ])
         case let .claimedDeposits(deposits):
-            print("[Spark] Claimed deposits: \(deposits.count)")
+            AgoraLogger.shared.info("claimed_deposits", category: .wallet, context: [
+                "count": String(deposits.count)
+            ])
             await refreshInfo()
         }
     }

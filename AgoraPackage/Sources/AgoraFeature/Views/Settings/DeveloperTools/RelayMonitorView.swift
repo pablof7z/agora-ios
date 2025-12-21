@@ -1,8 +1,9 @@
-import NDKSwiftCore
+@preconcurrency import NDKSwiftCore
+import NDKSwiftUI
 import SwiftUI
 
 struct RelayMonitorView: View {
-    @Environment(NostrManager.self) private var nostrManager
+    @Environment(\.ndk) private var ndk
 
     @State private var relays: [NDKRelay] = []
     @State private var relayStates: [RelayURL: NDKRelay.State] = [:]
@@ -134,7 +135,8 @@ struct RelayMonitorView: View {
     }
 
     private func loadRelayStates() async {
-        relays = await nostrManager.ndk.relays
+        guard let ndk else { return }
+        relays = await ndk.relays
         for relay in relays {
             let state = NDKRelay.State(
                 connectionState: await relay.connectionState,

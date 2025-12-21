@@ -2,8 +2,9 @@ import NDKSwiftCore
 import SwiftUI
 
 public struct SettingsView: View {
-    @Environment(NostrManager.self) private var nostrManager
+    @Environment(NDKAuthManager.self) private var authManager
     @Environment(SettingsManager.self) private var settings
+    @Environment(\.dismiss) private var dismiss
 
     public init() {}
 
@@ -68,7 +69,10 @@ public struct SettingsView: View {
 
             Section {
                 Button(role: .destructive) {
-                    nostrManager.logout()
+                    Task {
+                        await authManager.logout()
+                        dismiss()
+                    }
                 } label: {
                     HStack {
                         Image(systemName: "rectangle.portrait.and.arrow.right")
