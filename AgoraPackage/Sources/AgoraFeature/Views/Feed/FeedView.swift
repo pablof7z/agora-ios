@@ -219,13 +219,21 @@ public struct FeedView: View {
         .glassToolbarButton()
     }
 
-    private var composeButton: some View {
+    private var composeFAB: some View {
         Button {
+            replyToPost = nil
             showingCompose = true
         } label: {
-            Image(systemName: "square.and.pencil")
+            Image(systemName: "plus")
+                .font(.title2)
+                .fontWeight(.semibold)
+                .foregroundStyle(.white)
+                .frame(width: 56, height: 56)
+                .background(Color.accentColor)
+                .clipShape(Circle())
+                .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
         }
-        .glassToolbarButton()
+        .prominentGlassButton()
     }
 
     private var currentCommunityName: String {
