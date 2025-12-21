@@ -1,7 +1,10 @@
 import SwiftUI
+import NDKSwiftCore
 import NDKSwiftUI
 
 public struct PostCard: View {
+    @Environment(NostrManager.self) private var nostrManager
+
     let post: Post
     let onReply: () -> Void
     let onRepost: () -> Void
@@ -11,10 +14,10 @@ public struct PostCard: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                NDKProfilePicture(pubkey: post.authorPubkey, size: 44)
+                NDKUIProfilePicture(ndk: nostrManager.ndk, pubkey: post.authorPubkey, size: 44)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    NDKDisplayName(pubkey: post.authorPubkey, fallbackStyle: .npub)
+                    NDKUIDisplayName(ndk: nostrManager.ndk, pubkey: post.authorPubkey, fallbackStyle: .npub)
                         .font(.headline)
 
                     Text(post.createdAt, style: .relative)

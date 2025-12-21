@@ -79,10 +79,11 @@ public struct FeedView: View {
 
     private func repost(_ post: Post) async {
         do {
+            let serialized = try post.event.serialize()
             _ = try await nostrManager.ndk.publish { builder in
                 builder
                     .kind(AgoraConstants.EventKind.repost)
-                    .content(post.event.serialize())
+                    .content(serialized)
                     .tag(["e", post.id])
                     .tag(["p", post.authorPubkey])
             }

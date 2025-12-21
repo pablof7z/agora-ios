@@ -1,4 +1,5 @@
 import SwiftUI
+import NDKSwiftCore
 import NDKSwiftUI
 
 public struct PostDetailView: View {
@@ -17,10 +18,10 @@ public struct PostDetailView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            NDKProfilePicture(pubkey: post.authorPubkey, size: 50)
+                            NDKUIProfilePicture(ndk: nostrManager.ndk, pubkey: post.authorPubkey, size: 50)
 
                             VStack(alignment: .leading) {
-                                NDKDisplayName(pubkey: post.authorPubkey, fallbackStyle: .npub)
+                                NDKUIDisplayName(ndk: nostrManager.ndk, pubkey: post.authorPubkey, fallbackStyle: .npub)
                                     .font(.headline)
                                 Text(post.createdAt, style: .date)
                                     .font(.caption)
@@ -84,15 +85,17 @@ public struct PostDetailView: View {
 }
 
 struct ReplyCard: View {
+    @Environment(NostrManager.self) private var nostrManager
+
     let reply: Post
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            NDKProfilePicture(pubkey: reply.authorPubkey, size: 36)
+            NDKUIProfilePicture(ndk: nostrManager.ndk, pubkey: reply.authorPubkey, size: 36)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    NDKDisplayName(pubkey: reply.authorPubkey, fallbackStyle: .npub)
+                    NDKUIDisplayName(ndk: nostrManager.ndk, pubkey: reply.authorPubkey, fallbackStyle: .npub)
                         .font(.subheadline)
                         .fontWeight(.medium)
 

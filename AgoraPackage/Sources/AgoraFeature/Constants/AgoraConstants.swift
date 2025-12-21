@@ -32,15 +32,15 @@ public enum AgoraConstants {
 
     // Event kinds
     public enum EventKind {
-        public static let textNote: UInt32 = 1
-        public static let contacts: UInt32 = 3
-        public static let repost: UInt32 = 6
-        public static let reaction: UInt32 = 7
-        public static let genericReply: UInt32 = 1111
-        public static let invite: UInt32 = 513
-        public static let inviteAcceptance: UInt32 = 514
-        public static let zap: UInt32 = 9735
-        public static let followPack: UInt32 = 39089
+        public static let textNote: Int = 1
+        public static let contacts: Int = 3
+        public static let repost: Int = 6
+        public static let reaction: Int = 7
+        public static let genericReply: Int = 1111
+        public static let invite: Int = 513
+        public static let inviteAcceptance: Int = 514
+        public static let zap: Int = 9735
+        public static let followPack: Int = 39089
     }
 }
 

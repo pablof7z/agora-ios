@@ -1,4 +1,5 @@
 import SwiftUI
+import NDKSwiftCore
 import NDKSwiftUI
 
 public struct ComposeView: View {
@@ -21,7 +22,7 @@ public struct ComposeView: View {
                     HStack {
                         Text("Replying to")
                             .foregroundStyle(.secondary)
-                        NDKDisplayName(pubkey: replyTo.authorPubkey, fallbackStyle: .npub)
+                        NDKUIDisplayName(ndk: nostrManager.ndk, pubkey: replyTo.authorPubkey, fallbackStyle: .npub)
                     }
                     .font(.caption)
                     .padding(.horizontal)
@@ -68,12 +69,14 @@ public struct ComposeView: View {
         isPublishing = true
         defer { isPublishing = false }
 
+        let contentToPublish = content
+
         do {
             if let replyTo = replyTo {
                 _ = try await nostrManager.ndk.publish { builder in
                     builder
                         .kind(AgoraConstants.EventKind.genericReply)
-                        .content(content)
+                        .content(contentToPublish)
                         .tag(["e", replyTo.id, "", "root"])
                         .tag(["p", replyTo.authorPubkey])
                 }
@@ -81,7 +84,7 @@ public struct ComposeView: View {
                 _ = try await nostrManager.ndk.publish { builder in
                     builder
                         .kind(AgoraConstants.EventKind.textNote)
-                        .content(content)
+                        .content(contentToPublish)
                 }
             }
             dismiss()

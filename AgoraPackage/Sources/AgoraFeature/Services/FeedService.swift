@@ -4,8 +4,8 @@ import NDKSwiftCore
 @MainActor
 @Observable
 public final class FeedService {
-    private let ndk: NDK
-    private var subscription: NDKSubscription?
+    nonisolated(unsafe) private let ndk: NDK
+    private var subscriptionTask: Task<Void, Never>?
 
     public private(set) var posts: [Post] = []
     public private(set) var isLoading = false
@@ -30,44 +30,40 @@ public final class FeedService {
             filter.authors = authors
         }
 
-        subscription?.stop()
+        subscriptionTask?.cancel()
 
-        subscription = ndk.subscribe(
+        let subscription = ndk.subscribe(
             filter: filter,
             cachePolicy: .cacheWithNetwork
         )
 
-        guard let subscription = subscription else { return }
-
         var loadedPosts: [Post] = []
 
-        for await event in subscription.events {
-            let post = Post(event: event)
-            loadedPosts.append(post)
-
-            if loadedPosts.count % 10 == 0 {
-                posts = loadedPosts.sorted { $0.createdAt > $1.createdAt }
+        for await eventBatch in subscription.events {
+            for event in eventBatch {
+                let post = Post(event: event)
+                loadedPosts.append(post)
             }
-        }
 
-        posts = loadedPosts.sorted { $0.createdAt > $1.createdAt }
+            posts = loadedPosts.sorted { $0.createdAt > $1.createdAt }
+        }
     }
 
     public func loadReplies(for postId: String) async -> [Post] {
         let filter = NDKFilter(
             kinds: [AgoraConstants.EventKind.genericReply],
-            tags: ["e": [postId]],
-            limit: 100
+            limit: 100,
+            tags: ["e": [postId]]
         )
 
-        let subscription = ndk.subscribe(filter: filter)
+        nonisolated(unsafe) let subscription = ndk.subscribe(filter: filter)
         let events = await subscription.collect(timeout: 10.0)
 
         return events.map { Post(event: $0) }.sorted { $0.createdAt < $1.createdAt }
     }
 
     public func stopListening() {
-        subscription?.stop()
-        subscription = nil
+        subscriptionTask?.cancel()
+        subscriptionTask = nil
     }
 }
