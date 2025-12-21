@@ -69,7 +69,7 @@ enum InteractionService {
             .tag(["e", event.id])
             .tag(["p", event.pubkey])
             .tag(["amount", String(amountSats * 1000)]) // millisats
-            .tag(["relays"] + AgoraConstants.defaultRelays.prefix(5))
+            .tag(["relays"] + BackupConstants.defaultRelays.prefix(5))
             .build(signer: signer, generateContentTags: false)
 
         return zapRequest
