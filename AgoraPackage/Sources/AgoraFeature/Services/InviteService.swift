@@ -1,0 +1,71 @@
+import Foundation
+import NDKSwiftCore
+
+@MainActor
+public final class InviteService {
+    private let ndk: NDK
+
+    public init(ndk: NDK) {
+        self.ndk = ndk
+    }
+
+    /// Fetch invite by code (d-tag) from relay
+    public func fetchInvite(code: String, relay: String) async throws -> Invite? {
+        // Add relay if not already connected
+        await ndk.addRelay(url: relay)
+
+        let filter = NDKFilter(
+            kinds: [AgoraConstants.EventKind.invite],
+            tags: ["d": [code]]
+        )
+
+        let subscription = ndk.subscribe(filter: filter)
+
+        guard let event = await subscription.first(timeout: 10.0) else {
+            return nil
+        }
+
+        // Parse content for welcome message and recipient name
+        var welcomeMessage: String?
+        var recipientName: String?
+
+        if let data = event.content.data(using: .utf8),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            welcomeMessage = json["welcomeMessage"] as? String
+            recipientName = json["recipientName"] as? String
+        }
+
+        return Invite(
+            code: code,
+            eventId: event.id,
+            inviterPubkey: event.pubkey,
+            relay: relay,
+            welcomeMessage: welcomeMessage,
+            recipientName: recipientName
+        )
+    }
+
+    /// Publish invite acceptance (kind 514)
+    public func acceptInvite(_ invite: Invite) async throws {
+        guard ndk.signer != nil else {
+            throw InviteError.notAuthenticated
+        }
+
+        let (event, _) = try await ndk.publish { builder in
+            builder
+                .kind(AgoraConstants.EventKind.inviteAcceptance)
+                .content("")
+                .tag(["e", invite.eventId])
+                .tag(["p", invite.inviterPubkey])
+                .tag(["code", invite.code])
+        }
+
+        print("Published invite acceptance: \(event.id)")
+    }
+}
+
+public enum InviteError: Error {
+    case notAuthenticated
+    case inviteNotFound
+    case alreadyRedeemed
+}
