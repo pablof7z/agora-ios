@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agora Component Explorations - Liquid Glass</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1625 0%, #0d0a12 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #8892b0;
+            margin-bottom: 60px;
+            font-size: 1.1rem;
+        }
+
+        .section {
+            max-width: 1400px;
+            margin: 0 auto 80px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+            color: #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+            border-radius: 2px;
+        }
+
+        .component-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 24px;
+        }
+
+        .component-card {
+            background: rgba(139, 92, 246, 0.08);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 20px;
+            padding: 24px;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .component-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(139, 92, 246, 0.4);
+        }
+
+        .component-label {
+            font-size: 0.85rem;
+            color: #8b5cf6;
+            margin-bottom: 16px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* ==================== Tab Bar Variations ==================== */
+        .tab-bar-demo {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .glass-tab-bar {
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 16px;
+            border-radius: 28px;
+            backdrop-filter: blur(20px);
+        }
+
+        .glass-tab-bar.style-1 {
+            background: rgba(139, 92, 246, 0.15);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+
+        .glass-tab-bar.style-2 {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .glass-tab-bar.style-3 {
+            background: linear-gradient(180deg, rgba(139, 92, 246, 0.2) 0%, rgba(139, 92, 246, 0.08) 100%);
+            border: 1px solid rgba(139, 92, 246, 0.25);
+            box-shadow: 0 8px 32px rgba(139, 92, 246, 0.15);
+        }
+
+        .glass-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 16px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .glass-tab .icon {
+            font-size: 20px;
+        }
+
+        .glass-tab .label {
+            font-size: 11px;
+            opacity: 0.7;
+        }
+
+        .glass-tab.active {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+        }
+
+        .glass-tab.active .label {
+            opacity: 1;
+            font-weight: 600;
+        }
+
+        /* ==================== Floating Action Buttons ==================== */
+        .fab-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .fab {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .fab:hover {
+            transform: scale(1.1);
+        }
+
+        .fab.style-gradient {
+            background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+            box-shadow: 0 8px 32px rgba(139, 92, 246, 0.5);
+        }
+
+        .fab.style-glass {
+            background: rgba(139, 92, 246, 0.2);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            box-shadow: 0 8px 32px rgba(139, 92, 246, 0.3);
+        }
+
+        .fab.style-solid {
+            background: #8b5cf6;
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.4);
+        }
+
+        .fab.style-outline {
+            background: transparent;
+            border: 2px solid #8b5cf6;
+            color: #8b5cf6;
+        }
+
+        .fab.style-morphed {
+            background: rgba(139, 92, 246, 0.15);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            box-shadow:
+                0 8px 32px rgba(139, 92, 246, 0.2),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+
+        .fab-label {
+            font-size: 0.75rem;
+            color: #a1a1aa;
+            text-align: center;
+            margin-top: 8px;
+        }
+
+        .fab-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* ==================== Marketplace Cards ==================== */
+        .marketplace-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+        }
+
+        .listing-card {
+            border-radius: 16px;
+            overflow: hidden;
+            transition: transform 0.2s ease;
+            cursor: pointer;
+        }
+
+        .listing-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .listing-card.style-glass {
+            background: rgba(139, 92, 246, 0.1);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .listing-card.style-solid {
+            background: #1e1b2e;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .listing-card.style-gradient {
+            background: linear-gradient(180deg, rgba(139, 92, 246, 0.15) 0%, rgba(139, 92, 246, 0.05) 100%);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+        }
+
+        .listing-image {
+            width: 100%;
+            height: 140px;
+            background: linear-gradient(135deg, #2d2640 0%, #1a1625 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            opacity: 0.5;
+        }
+
+        .listing-content {
+            padding: 12px;
+        }
+
+        .listing-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #fff;
+        }
+
+        .listing-price {
+            font-size: 15px;
+            font-weight: 700;
+            color: #10b981;
+        }
+
+        .listing-location {
+            font-size: 12px;
+            color: #a1a1aa;
+            margin-top: 4px;
+        }
+
+        /* ==================== Wallet Cards ==================== */
+        .wallet-demos {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .wallet-card {
+            padding: 28px;
+            border-radius: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .wallet-card.style-1 {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.2) 0%, rgba(99, 102, 241, 0.1) 100%);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            backdrop-filter: blur(20px);
+        }
+
+        .wallet-card.style-2 {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+        }
+
+        .wallet-card.style-3 {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+        }
+
+        .wallet-label {
+            font-size: 13px;
+            color: rgba(255,255,255,0.7);
+            margin-bottom: 8px;
+        }
+
+        .wallet-balance {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .wallet-subtext {
+            font-size: 14px;
+            color: rgba(255,255,255,0.5);
+            margin-bottom: 24px;
+        }
+
+        .wallet-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .wallet-btn {
+            flex: 1;
+            padding: 12px 20px;
+            border-radius: 14px;
+            font-weight: 600;
+            font-size: 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .wallet-btn:hover {
+            transform: scale(1.02);
+        }
+
+        .wallet-btn.primary {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .wallet-btn.secondary {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+
+        /* ==================== Content Filter Tabs ==================== */
+        .filter-demos {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 6px;
+            padding: 6px;
+            border-radius: 20px;
+            width: fit-content;
+        }
+
+        .filter-bar.style-glass {
+            background: rgba(139, 92, 246, 0.12);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(139, 92, 246, 0.25);
+        }
+
+        .filter-bar.style-pill {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .filter-bar.style-minimal {
+            background: transparent;
+            gap: 4px;
+            padding: 0;
+        }
+
+        .filter-tab {
+            padding: 10px 18px;
+            border-radius: 14px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: rgba(255,255,255,0.6);
+        }
+
+        .filter-tab.active {
+            color: #fff;
+        }
+
+        .filter-bar.style-glass .filter-tab.active {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+        }
+
+        .filter-bar.style-pill .filter-tab.active {
+            background: #fff;
+            color: #1a1625;
+        }
+
+        .filter-bar.style-minimal .filter-tab {
+            border-radius: 8px;
+        }
+
+        .filter-bar.style-minimal .filter-tab.active {
+            background: rgba(139, 92, 246, 0.2);
+            color: #8b5cf6;
+        }
+
+        /* ==================== Navigation Headers ==================== */
+        .nav-demos {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-radius: 20px;
+        }
+
+        .nav-bar.style-glass {
+            background: rgba(139, 92, 246, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+        }
+
+        .nav-bar.style-transparent {
+            background: rgba(255,255,255,0.03);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            border-radius: 0;
+        }
+
+        .nav-bar.style-gradient {
+            background: linear-gradient(180deg, rgba(139, 92, 246, 0.15) 0%, transparent 100%);
+            border-radius: 0;
+        }
+
+        .nav-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            opacity: 0.8;
+        }
+
+        /* ==================== Post Cards ==================== */
+        .post-demos {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .post-card {
+            padding: 16px;
+            border-radius: 16px;
+        }
+
+        .post-card.style-glass {
+            background: rgba(139, 92, 246, 0.08);
+            border: 1px solid rgba(139, 92, 246, 0.15);
+            backdrop-filter: blur(10px);
+        }
+
+        .post-card.style-bordered {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .post-card.style-elevated {
+            background: #1e1b2e;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .post-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .post-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+        }
+
+        .post-author {
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .post-time {
+            font-size: 13px;
+            color: #a1a1aa;
+        }
+
+        .post-body {
+            font-size: 15px;
+            line-height: 1.5;
+            color: rgba(255,255,255,0.9);
+        }
+
+        .post-actions-row {
+            display: flex;
+            gap: 20px;
+            margin-top: 14px;
+            font-size: 13px;
+            color: #a1a1aa;
+        }
+
+        /* ==================== Buttons ==================== */
+        .button-demos {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 14px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn.glass-primary {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.3) 0%, rgba(139, 92, 246, 0.15) 100%);
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            backdrop-filter: blur(20px);
+            color: #fff;
+        }
+
+        .btn.glass-primary:hover {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.4) 0%, rgba(139, 92, 246, 0.25) 100%);
+        }
+
+        .btn.solid-primary {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.4);
+        }
+
+        .btn.outline {
+            background: transparent;
+            border: 1.5px solid rgba(139, 92, 246, 0.5);
+            color: #8b5cf6;
+        }
+
+        .btn.subtle {
+            background: rgba(139, 92, 246, 0.1);
+            color: #8b5cf6;
+        }
+
+        .btn.destructive {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+        }
+
+        /* ==================== Sheets/Modals ==================== */
+        .sheet-demo {
+            background: rgba(139, 92, 246, 0.08);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 28px;
+            padding: 8px;
+        }
+
+        .sheet-content {
+            background: linear-gradient(180deg, rgba(26, 22, 37, 0.95) 0%, rgba(13, 10, 18, 0.98) 100%);
+            backdrop-filter: blur(40px);
+            border-radius: 24px;
+            padding: 24px;
+            border: 1px solid rgba(139, 92, 246, 0.15);
+        }
+
+        .sheet-handle {
+            width: 36px;
+            height: 5px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 3px;
+            margin: 0 auto 20px;
+        }
+
+        .sheet-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .sheet-subtitle {
+            font-size: 14px;
+            color: #a1a1aa;
+            margin-bottom: 24px;
+        }
+
+        /* Comparison container */
+        .comparison-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .comparison-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Agora Component Library</h1>
+    <p class="subtitle">Liquid Glass Design System - Component Explorations</p>
+
+    <!-- Tab Bars -->
+    <div class="section">
+        <h2 class="section-title">Tab Bar Variations</h2>
+        <div class="component-grid">
+            <div class="component-card">
+                <div class="component-label">Purple Glass Tab Bar</div>
+                <div class="glass-tab-bar style-1">
+                    <div class="glass-tab active">
+                        <span class="icon">📡</span>
+                        <span class="label">Feed</span>
+                    </div>
+                    <div class="glass-tab">
+                        <span class="icon">🏷️</span>
+                        <span class="label">Market</span>
+                    </div>
+                    <div class="glass-tab">
+                        <span class="icon">🔔</span>
+                        <span class="label">Alerts</span>
+                    </div>
+                    <div class="glass-tab">
+                        <span class="icon">💳</span>
+                        <span class="label">Wallet</span>
+                    </div>
+                    <div class="glass-tab">
+                        <span class="icon">👤</span>
+                        <span class="label">Profile</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="component-card">
+                <div class="component-label">Frosted Glass Tab Bar</div>
+                <div class="glass-tab-bar style-2">
+                    <div class="glass-tab active">
+                        <span class="icon">📡</span>
+                        <span class="label">Feed</span>
+                    </div>
+                    <div class="glass-tab">
+                        <span class="icon">🏷️</span>
+                        <span class="label">Market</span>
+                    </div>
+                    <div class="glass-tab">
+                        <span class="icon">🔔</span>
+                        <span class="label">Alerts</span>
+                    </div>
+                    <div class="glass-tab">
+                        <span class="icon">💳</span>
+                        <span class="label">Wallet</span>
+                    </div>
+                    <div class="glass-tab">
+                        <span class="icon">👤</span>
+                        <span class="label">Profile</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="component-card">
+                <div class="component-label">Elevated Glass Tab Bar</div>
+                <div class="glass-tab-bar style-3">
+                    <div class="glass-tab active">
+                        <span class="icon">📡</span>
+                        <span class="label">Feed</span>
+                    </div>
+                    <div class="glass-tab">
+                        <span class="icon">🏷️</span>
+                        <span class="label">Market</span>
+                    </div>
+                    <div class="glass-tab">
+                        <span class="icon">🔔</span>
+                        <span class="label">Alerts</span>
+                    </div>
+                    <div class="glass-tab">
+                        <span class="icon">💳</span>
+                        <span class="label">Wallet</span>
+                    </div>
+                    <div class="glass-tab">
+                        <span class="icon">👤</span>
+                        <span class="label">Profile</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Action Buttons -->
+    <div class="section">
+        <h2 class="section-title">Floating Action Buttons</h2>
+        <div class="component-card">
+            <div class="fab-container">
+                <div class="fab-wrapper">
+                    <div class="fab style-gradient">+</div>
+                    <div class="fab-label">Gradient</div>
+                </div>
+                <div class="fab-wrapper">
+                    <div class="fab style-glass">+</div>
+                    <div class="fab-label">Glass</div>
+                </div>
+                <div class="fab-wrapper">
+                    <div class="fab style-solid">+</div>
+                    <div class="fab-label">Solid</div>
+                </div>
+                <div class="fab-wrapper">
+                    <div class="fab style-outline">+</div>
+                    <div class="fab-label">Outline</div>
+                </div>
+                <div class="fab-wrapper">
+                    <div class="fab style-morphed">+</div>
+                    <div class="fab-label">Morphed Glass</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content Filter Tabs -->
+    <div class="section">
+        <h2 class="section-title">Content Filter Tabs</h2>
+        <div class="component-grid">
+            <div class="component-card">
+                <div class="component-label">Glass Pill Filters</div>
+                <div class="filter-bar style-glass">
+                    <div class="filter-tab active">Notes</div>
+                    <div class="filter-tab">Articles</div>
+                    <div class="filter-tab">Photos</div>
+                </div>
+            </div>
+
+            <div class="component-card">
+                <div class="component-label">Pill Toggle Filters</div>
+                <div class="filter-bar style-pill">
+                    <div class="filter-tab active">Notes</div>
+                    <div class="filter-tab">Articles</div>
+                    <div class="filter-tab">Photos</div>
+                </div>
+            </div>
+
+            <div class="component-card">
+                <div class="component-label">Minimal Filters</div>
+                <div class="filter-bar style-minimal">
+                    <div class="filter-tab active">Notes</div>
+                    <div class="filter-tab">Articles</div>
+                    <div class="filter-tab">Photos</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Marketplace Cards -->
+    <div class="section">
+        <h2 class="section-title">Marketplace Listing Cards</h2>
+        <div class="marketplace-grid">
+            <div class="listing-card style-glass">
+                <div class="listing-image">📦</div>
+                <div class="listing-content">
+                    <div class="listing-title">Vintage Camera</div>
+                    <div class="listing-price">50,000 sats</div>
+                    <div class="listing-location">📍 Austin, TX</div>
+                </div>
+            </div>
+            <div class="listing-card style-solid">
+                <div class="listing-image">🎸</div>
+                <div class="listing-content">
+                    <div class="listing-title">Electric Guitar</div>
+                    <div class="listing-price">150,000 sats</div>
+                    <div class="listing-location">📍 Miami, FL</div>
+                </div>
+            </div>
+            <div class="listing-card style-gradient">
+                <div class="listing-image">🎧</div>
+                <div class="listing-content">
+                    <div class="listing-title">Pro Headphones</div>
+                    <div class="listing-price">25,000 sats</div>
+                    <div class="listing-location">📍 Denver, CO</div>
+                </div>
+            </div>
+            <div class="listing-card style-glass">
+                <div class="listing-image">⌚</div>
+                <div class="listing-content">
+                    <div class="listing-title">Smart Watch</div>
+                    <div class="listing-price">80,000 sats</div>
+                    <div class="listing-location">📍 NYC</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wallet Cards -->
+    <div class="section">
+        <h2 class="section-title">Wallet Balance Cards</h2>
+        <div class="wallet-demos">
+            <div class="wallet-card style-1">
+                <div class="wallet-label">Lightning Balance</div>
+                <div class="wallet-balance">1,250,000</div>
+                <div class="wallet-subtext">sats (~$450 USD)</div>
+                <div class="wallet-actions">
+                    <div class="wallet-btn primary">Receive</div>
+                    <div class="wallet-btn secondary">Send</div>
+                </div>
+            </div>
+
+            <div class="wallet-card style-2">
+                <div class="wallet-label">Lightning Balance</div>
+                <div class="wallet-balance">1,250,000</div>
+                <div class="wallet-subtext">sats (~$450 USD)</div>
+                <div class="wallet-actions">
+                    <div class="wallet-btn primary">Receive</div>
+                    <div class="wallet-btn secondary">Send</div>
+                </div>
+            </div>
+
+            <div class="wallet-card style-3">
+                <div class="wallet-label">Lightning Balance</div>
+                <div class="wallet-balance">1,250,000</div>
+                <div class="wallet-subtext">sats (~$450 USD)</div>
+                <div class="wallet-actions">
+                    <div class="wallet-btn primary">Receive</div>
+                    <div class="wallet-btn secondary">Send</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Post Cards -->
+    <div class="section">
+        <h2 class="section-title">Post/Note Cards</h2>
+        <div class="comparison-row">
+            <div class="component-card">
+                <div class="component-label">Glass Style</div>
+                <div class="post-card style-glass">
+                    <div class="post-header">
+                        <div class="post-avatar"></div>
+                        <div>
+                            <div class="post-author">satoshi</div>
+                            <div class="post-time">2 hours ago</div>
+                        </div>
+                    </div>
+                    <div class="post-body">The future of money is decentralized. No intermediaries, no borders, just math and consensus.</div>
+                    <div class="post-actions-row">
+                        <span>💬 42</span>
+                        <span>⚡ 128</span>
+                        <span>🔁 15</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="component-card">
+                <div class="component-label">Bordered Style</div>
+                <div class="post-card style-bordered">
+                    <div class="post-header">
+                        <div class="post-avatar"></div>
+                        <div>
+                            <div class="post-author">satoshi</div>
+                            <div class="post-time">2 hours ago</div>
+                        </div>
+                    </div>
+                    <div class="post-body">The future of money is decentralized. No intermediaries, no borders, just math and consensus.</div>
+                    <div class="post-actions-row">
+                        <span>💬 42</span>
+                        <span>⚡ 128</span>
+                        <span>🔁 15</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="section">
+        <h2 class="section-title">Button Styles</h2>
+        <div class="component-card">
+            <div class="button-demos">
+                <button class="btn glass-primary">Glass Primary</button>
+                <button class="btn solid-primary">Solid Primary</button>
+                <button class="btn outline">Outline</button>
+                <button class="btn subtle">Subtle</button>
+                <button class="btn destructive">Destructive</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Bars -->
+    <div class="section">
+        <h2 class="section-title">Navigation Bar Styles</h2>
+        <div class="component-grid">
+            <div class="component-card">
+                <div class="component-label">Glass Navigation</div>
+                <div class="nav-bar style-glass">
+                    <span class="nav-icon">←</span>
+                    <span class="nav-title">Profile</span>
+                    <span class="nav-icon">⚙️</span>
+                </div>
+            </div>
+
+            <div class="component-card">
+                <div class="component-label">Transparent Navigation</div>
+                <div class="nav-bar style-transparent">
+                    <span class="nav-icon">←</span>
+                    <span class="nav-title">Profile</span>
+                    <span class="nav-icon">⚙️</span>
+                </div>
+            </div>
+
+            <div class="component-card">
+                <div class="component-label">Gradient Fade Navigation</div>
+                <div class="nav-bar style-gradient">
+                    <span class="nav-icon">←</span>
+                    <span class="nav-title">Profile</span>
+                    <span class="nav-icon">⚙️</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sheet/Modal -->
+    <div class="section">
+        <h2 class="section-title">Sheet/Modal Style</h2>
+        <div class="component-card">
+            <div class="sheet-demo">
+                <div class="sheet-content">
+                    <div class="sheet-handle"></div>
+                    <div class="sheet-title">Compose Note</div>
+                    <div class="sheet-subtitle">Share your thoughts with the community</div>
+                    <div style="height: 80px; background: rgba(139, 92, 246, 0.1); border-radius: 12px; margin-bottom: 20px; display: flex; align-items: center; justify-content: center; color: #a1a1aa;">
+                        Text editor placeholder
+                    </div>
+                    <button class="btn solid-primary" style="width: 100%;">Post Note</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Interactive tabs
+        document.querySelectorAll('.glass-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const parent = this.closest('.glass-tab-bar');
+                parent.querySelectorAll('.glass-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const parent = this.closest('.filter-bar');
+                parent.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
