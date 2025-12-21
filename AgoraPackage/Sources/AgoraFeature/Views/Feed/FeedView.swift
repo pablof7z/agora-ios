@@ -54,11 +54,13 @@ public struct FeedView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
-                        HStack(spacing: 16) {
-                            notificationsButton
-                            composeButton
-                        }
+                        notificationsButton
                     }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    composeFAB
+                        .padding(.trailing, 20)
+                        .padding(.bottom, 20)
                 }
                 .sheet(isPresented: $showingCompose) {
                     ComposeView(replyTo: replyToPost)
