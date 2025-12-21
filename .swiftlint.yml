@@ -1,0 +1,193 @@
+# SwiftLint Configuration for Agora iOS
+# Enforces clean, modern Swift code without technical debt
+
+excluded:
+  - .build
+  - Pods
+  - DerivedData
+  - "*.generated.swift"
+
+# Treat all enabled rules as errors (no warnings)
+strict: true
+
+# Disabled rules that conflict with modern Swift or are too noisy
+disabled_rules:
+  - trailing_comma  # We allow trailing commas for cleaner diffs
+  - opening_brace   # SwiftFormat handles this
+
+# Opt-in rules that enforce quality
+opt_in_rules:
+  # Force Unwrapping & Optionals
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+
+  # Code Quality
+  - empty_count
+  - empty_string
+  - fatal_error_message
+  - first_where
+  - last_where
+  - overridden_super_call
+  - prohibited_super_call
+  - reduce_boolean
+  - reduce_into
+  - redundant_nil_coalescing
+  - redundant_type_annotation
+  - toggle_bool
+  - unavailable_function
+  - unowned_variable_capture
+  - yoda_condition
+
+  # Complexity
+  - closure_body_length
+  - file_types_order
+  - type_contents_order
+
+  # Modern Swift
+  - array_init
+  - contains_over_filter_count
+  - contains_over_filter_is_empty
+  - contains_over_first_not_nil
+  - contains_over_range_nil_comparison
+  - empty_collection_literal
+  - flatmap_over_map_reduce
+  - prefer_zero_over_explicit_init
+
+  # Concurrency
+  - unneeded_synthesized_initializer
+
+  # Documentation (optional - enable if you want docs)
+  # - missing_docs
+
+  # Testing
+  - quick_discouraged_call
+  - quick_discouraged_focused_test
+  - quick_discouraged_pending_test
+
+  # Clean Code
+  - convenience_type
+  - discouraged_optional_boolean
+  - discouraged_optional_collection
+  - explicit_init
+  - joined_default_parameter
+  - modifier_order
+  - pattern_matching_keywords
+  - private_action
+  - private_outlet
+  - sorted_first_last
+  - static_operator
+  - vertical_parameter_alignment_on_call
+
+# Rule configurations
+line_length:
+  warning: 120
+  error: 150
+  ignores_comments: true
+  ignores_urls: true
+
+file_length:
+  warning: 400
+  error: 500
+  ignore_comment_only_lines: true
+
+type_body_length:
+  warning: 250
+  error: 350
+
+function_body_length:
+  warning: 40
+  error: 60
+
+function_parameter_count:
+  warning: 5
+  error: 7
+
+cyclomatic_complexity:
+  warning: 10
+  error: 15
+
+nesting:
+  type_level: 2
+  function_level: 3
+
+identifier_name:
+  min_length:
+    warning: 2
+    error: 1
+  max_length:
+    warning: 50
+    error: 60
+  excluded:
+    - id
+    - x
+    - y
+    - z
+    - i
+    - j
+    - ok
+    - to
+
+type_name:
+  min_length: 3
+  max_length: 50
+
+large_tuple:
+  warning: 3
+  error: 4
+
+closure_body_length:
+  warning: 30
+  error: 50
+
+# Custom rules to enforce project standards
+custom_rules:
+  # No TODOs allowed - track in issues instead
+  no_todo_comments:
+    name: "No TODO Comments"
+    regex: '(//\s*(TODO|FIXME|HACK|XXX)|/\*\s*(TODO|FIXME|HACK|XXX))'
+    message: "TODOs are not allowed. Create a GitHub issue instead."
+    severity: error
+
+  # No print statements in production code
+  no_print_statements:
+    name: "No Print Statements"
+    regex: '\bprint\s*\('
+    match_kinds:
+      - identifier
+    message: "Use os_log or Logger instead of print()."
+    severity: warning
+
+  # No force try
+  no_force_try:
+    name: "No Force Try"
+    regex: '\btry!\s'
+    message: "Avoid force try. Handle errors properly."
+    severity: error
+
+  # Prefer async/await over completion handlers
+  prefer_async:
+    name: "Prefer async/await"
+    regex: 'completionHandler|completion:\s*@escaping'
+    message: "Consider using async/await instead of completion handlers."
+    severity: warning
+
+  # No backwards compatibility patterns
+  no_legacy_patterns:
+    name: "No Legacy Patterns"
+    regex: '@available\s*\(\s*\*\s*,\s*deprecated'
+    message: "No backwards compatibility. Remove deprecated code."
+    severity: error
+
+  # No DispatchQueue - use Swift Concurrency
+  no_dispatch_queue:
+    name: "Use Swift Concurrency"
+    regex: 'DispatchQueue\.(main|global)'
+    message: "Use async/await and @MainActor instead of DispatchQueue."
+    severity: warning
+
+  # No Combine (prefer async streams)
+  prefer_async_stream:
+    name: "Prefer AsyncStream"
+    regex: '\bPublisher\b|\bAnyPublisher\b|\bPassthroughSubject\b|\bCurrentValueSubject\b'
+    message: "Consider using AsyncStream/AsyncSequence instead of Combine."
+    severity: warning

@@ -1,0 +1,18 @@
+# Code Owners for Agora iOS
+# These users will be requested for review when PRs touch these paths
+
+# Default owners for everything
+* @pablofernandez
+
+# Package and dependencies
+/AgoraPackage/Package.swift @pablofernandez
+/AgoraPackage/Package.resolved @pablofernandez
+
+# Configuration files
+/.github/ @pablofernandez
+/.swiftlint.yml @pablofernandez
+/.swiftformat @pablofernandez
+/lefthook.yml @pablofernandez
+
+# Build configuration
+/Config/ @pablofernandez

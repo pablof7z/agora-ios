@@ -1,0 +1,88 @@
+# Lefthook Configuration for Agora iOS
+# Install: brew install lefthook && lefthook install
+
+pre-commit:
+  parallel: true
+  commands:
+    # Auto-format staged Swift files
+    swiftformat:
+      glob: "*.swift"
+      exclude: ".build/*|Pods/*|DerivedData/*"
+      run: |
+        swiftformat --lint {staged_files} && \
+        swiftformat {staged_files} && \
+        git add {staged_files}
+      skip:
+        - merge
+        - rebase
+
+    # Lint staged Swift files
+    swiftlint:
+      glob: "*.swift"
+      exclude: ".build/*|Pods/*|DerivedData/*"
+      run: swiftlint lint --strict --quiet {staged_files}
+
+    # Check for TODOs in staged files
+    no-todos:
+      glob: "*.swift"
+      exclude: ".build/*|Pods/*|DerivedData/*"
+      run: |
+        if grep -l "TODO\|FIXME\|HACK\|XXX" {staged_files} 2>/dev/null; then
+          echo "ERROR: TODO/FIXME comments found. Create GitHub issues instead."
+          exit 1
+        fi
+
+    # Check for print statements
+    no-prints:
+      glob: "*.swift"
+      exclude: ".build/*|Pods/*|DerivedData/*"
+      run: |
+        if grep -l "print(" {staged_files} 2>/dev/null | grep -v "debugPrint"; then
+          echo "WARNING: print() statements found. Consider using Logger."
+        fi
+
+    # Prevent committing secrets
+    no-secrets:
+      glob: "*.{swift,plist,json,yml,yaml}"
+      run: |
+        PATTERNS="password|secret|api_key|apikey|token|private_key|AUTH_TOKEN"
+        if grep -iE "$PATTERNS" {staged_files} 2>/dev/null | grep -v "example\|mock\|test\|spec"; then
+          echo "ERROR: Potential secret detected in staged files."
+          exit 1
+        fi
+
+pre-push:
+  parallel: true
+  commands:
+    # Build package before pushing
+    build:
+      run: |
+        cd AgoraPackage && swift build -Xswiftc -warnings-as-errors
+      skip:
+        - merge
+
+    # Run tests before pushing
+    test:
+      run: |
+        cd AgoraPackage && swift test --parallel
+      skip:
+        - merge
+
+    # Full SwiftLint check
+    lint-all:
+      run: swiftlint lint --strict
+
+commit-msg:
+  commands:
+    # Enforce conventional commit format (optional but recommended)
+    conventional:
+      run: |
+        MSG=$(cat {1})
+        # Allow conventional commits: feat, fix, docs, style, refactor, test, chore
+        if ! echo "$MSG" | grep -qE "^(feat|fix|docs|style|refactor|test|chore|build|ci|perf|revert)(\(.+\))?: .+"; then
+          # Also allow simple descriptive messages
+          if [ ${#MSG} -lt 10 ]; then
+            echo "ERROR: Commit message too short (min 10 chars)"
+            exit 1
+          fi
+        fi

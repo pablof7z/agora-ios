@@ -1,0 +1,68 @@
+# SwiftFormat Configuration for Agora iOS
+# Auto-formats code to consistent style
+
+# File options
+--exclude .build,Pods,DerivedData
+
+# Format options
+--swiftversion 6.1
+
+# Indentation
+--indent 4
+--tabwidth 4
+--smarttabs disabled
+--indentcase false
+--ifdef no-indent
+
+# Wrapping
+--maxwidth 120
+--wraparguments before-first
+--wrapparameters before-first
+--wrapcollections before-first
+--wrapreturntype if-multiline
+--wrapconditions after-first
+--wraptypealiases before-first
+
+# Spacing
+--operatorfunc spaced
+--ranges spaced
+--typeattributes prev-line
+--funcattributes prev-line
+--varattributes prev-line
+--storedvarattrs same-line
+--computedvarattrs same-line
+
+# Braces
+--allman false
+--elseposition same-line
+--guardelse same-line
+
+# Redundancy
+--redundanttype inferred
+--self remove
+--selfrequired
+
+# Modern Swift
+--asynccapturing
+--stripunusedargs closure-only
+
+# Imports
+--importgrouping alpha
+
+# Enabled rules (default + extras)
+--enable blankLinesBetweenImports
+--enable blockComments
+--enable isEmpty
+--enable markTypes
+--enable organizeDeclarations
+--enable sortDeclarations
+--enable wrapConditionalBodies
+--enable wrapEnumCases
+--enable wrapMultilineConditionalAssignment
+--enable wrapSwitchCases
+
+# Disabled rules
+--disable acronyms
+--disable blankLinesAtStartOfScope
+--disable sortedSwitchCases
+--disable wrapMultilineStatementBraces
