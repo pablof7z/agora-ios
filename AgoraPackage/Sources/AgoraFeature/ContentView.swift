@@ -40,17 +40,23 @@ public struct MainTabView: View {
                 }
                 .tag(0)
 
+            MarketplaceView()
+                .tabItem {
+                    Label("Market", systemImage: "tag")
+                }
+                .tag(1)
+
             NotificationsView()
                 .tabItem {
                     Label("Notifications", systemImage: "bell")
                 }
-                .tag(1)
+                .tag(2)
 
             WalletTabView()
                 .tabItem {
                     Label("Wallet", systemImage: "creditcard")
                 }
-                .tag(2)
+                .tag(3)
 
             NavigationStack {
                 ProfileView()
@@ -58,7 +64,7 @@ public struct MainTabView: View {
             .tabItem {
                 Label("Profile", systemImage: "person")
             }
-            .tag(3)
+            .tag(4)
         }
         .task(id: settings.selectedRelay) {
             await loadRelayInfo()
