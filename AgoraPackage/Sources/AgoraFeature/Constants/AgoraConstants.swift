@@ -50,6 +50,7 @@ public enum AgoraConstants {
         public static let inviteAcceptance: Int = 514
         public static let zap: Int = 9735
         public static let followPack: Int = 39089
+        public static let classified: Int = 30402
     }
 }
 
