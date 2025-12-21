@@ -12,10 +12,10 @@ public final class InviteService {
     /// Fetch invite by code (d-tag) from relay
     public func fetchInvite(code: String, relay: String) async throws -> Invite? {
         // Add relay if not already connected
-        await ndk.addRelay(url: relay)
+        await ndk.addRelay(relay)
 
         let filter = NDKFilter(
-            kinds: [AgoraConstants.EventKind.invite],
+            kinds: [Int(AgoraConstants.EventKind.invite)],
             tags: ["d": [code]]
         )
 
@@ -29,7 +29,7 @@ public final class InviteService {
         var welcomeMessage: String?
         var recipientName: String?
 
-        if let data = event.content.data(using: .utf8),
+        if let data = event.content.data(using: String.Encoding.utf8),
            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             welcomeMessage = json["welcomeMessage"] as? String
             recipientName = json["recipientName"] as? String
@@ -53,7 +53,7 @@ public final class InviteService {
 
         let (event, _) = try await ndk.publish { builder in
             builder
-                .kind(AgoraConstants.EventKind.inviteAcceptance)
+                .kind(Int(AgoraConstants.EventKind.inviteAcceptance))
                 .content("")
                 .tag(["e", invite.eventId])
                 .tag(["p", invite.inviterPubkey])
