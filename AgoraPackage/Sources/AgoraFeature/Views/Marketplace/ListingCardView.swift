@@ -1,9 +1,13 @@
 import SwiftUI
 
-struct ListingCardView: View {
-    let listing: Listing
+public struct ListingCardView: View {
+    public let listing: Listing
 
-    var body: some View {
+    public init(listing: Listing) {
+        self.listing = listing
+    }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             // Image
             if let imageUrl = listing.primaryImage, let url = URL(string: imageUrl) {
@@ -12,7 +16,7 @@ struct ListingCardView: View {
                     case .empty:
                         Rectangle()
                             .fill(Color.gray.opacity(0.2))
-                            .aspectRatio(4/3, contentMode: .fit)
+                            .frame(height: 140)
                             .overlay {
                                 ProgressView()
                             }
@@ -25,7 +29,7 @@ struct ListingCardView: View {
                     case .failure:
                         Rectangle()
                             .fill(Color.gray.opacity(0.2))
-                            .aspectRatio(4/3, contentMode: .fit)
+                            .frame(height: 140)
                             .overlay {
                                 Image(systemName: "photo")
                                     .foregroundStyle(.secondary)
@@ -37,7 +41,7 @@ struct ListingCardView: View {
             } else {
                 Rectangle()
                     .fill(Color.gray.opacity(0.2))
-                    .aspectRatio(4/3, contentMode: .fit)
+                    .frame(height: 140)
                     .overlay {
                         Image(systemName: "tag")
                             .font(.title)
@@ -86,6 +90,7 @@ struct ListingCardView: View {
                             .font(.headline)
                             .foregroundStyle(.secondary)
                     }
+                    .accessibilityLabel("Item sold")
             }
         }
     }
