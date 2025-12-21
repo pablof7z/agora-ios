@@ -4,6 +4,7 @@ import AgoraFeature
 @main
 struct AgoraApp: App {
     @State private var nostrManager: NostrManager?
+    @State private var settingsManager = SettingsManager()
     @State private var isInitializing = true
 
     var body: some Scene {
@@ -14,6 +15,7 @@ struct AgoraApp: App {
                 } else if let manager = nostrManager {
                     ContentView()
                         .environment(manager)
+                        .environment(settingsManager)
                 } else {
                     Text("Failed to initialize")
                 }

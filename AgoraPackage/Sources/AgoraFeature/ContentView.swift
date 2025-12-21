@@ -3,27 +3,49 @@ import NDKSwiftCore
 
 public struct ContentView: View {
     @Environment(NostrManager.self) private var nostrManager
-    @State private var relayCount: Int = 0
+    @Environment(SettingsManager.self) private var settings
 
     public init() {}
 
     public var body: some View {
-        NavigationStack {
-            VStack(spacing: 20) {
-                if nostrManager.isAuthenticated {
-                    Text("Welcome to Agora")
-                        .font(.largeTitle)
-                    Text("Connected to \(relayCount) relays")
-                } else {
-                    Text("Agora")
-                        .font(.largeTitle)
-                    Text("Connected to \(relayCount) relays")
+        Group {
+            if !settings.hasCompletedOnboarding {
+                OnboardingView()
+            } else {
+                MainTabView()
+            }
+        }
+    }
+}
+
+public struct MainTabView: View {
+    @State private var selectedTab = 0
+
+    public var body: some View {
+        TabView(selection: $selectedTab) {
+            FeedView()
+                .tabItem {
+                    Label("Feed", systemImage: "house")
                 }
-            }
-            .padding()
-            .task {
-                relayCount = await nostrManager.connectedRelayCount
-            }
+                .tag(0)
+
+            Text("Notifications")
+                .tabItem {
+                    Label("Notifications", systemImage: "bell")
+                }
+                .tag(1)
+
+            Text("Wallet")
+                .tabItem {
+                    Label("Wallet", systemImage: "creditcard")
+                }
+                .tag(2)
+
+            Text("Profile")
+                .tabItem {
+                    Label("Profile", systemImage: "person")
+                }
+                .tag(3)
         }
     }
 }
