@@ -19,7 +19,7 @@ public final class InviteService {
             tags: ["d": [code]]
         )
 
-        let subscription = ndk.subscribe(filter: filter)
+        nonisolated(unsafe) let subscription = ndk.subscribe(filter: filter)
 
         guard let event = await subscription.first(timeout: 10.0) else {
             return nil
