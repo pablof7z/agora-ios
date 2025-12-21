@@ -12,10 +12,9 @@ public struct ProfileView: View {
     let pubkey: String?
 
     @State private var currentUserPubkey: String?
-    @State private var posts: [Post] = []
+    @State private var feedService: FeedService?
     @State private var showEditProfile = false
     @State private var showSettings = false
-    @State private var navigationPath = NavigationPath()
 
     private var displayPubkey: String {
         pubkey ?? currentUserPubkey ?? ""
@@ -30,94 +29,81 @@ public struct ProfileView: View {
     }
 
     public var body: some View {
-        NavigationStack(path: $navigationPath) {
-            ScrollView {
-                VStack(spacing: 20) {
-                    if !displayPubkey.isEmpty, let ndk {
-                        // Profile header
-                        VStack(spacing: 12) {
-                            NDKUIProfilePicture(ndk: ndk, pubkey: displayPubkey, size: 100)
+        ScrollView {
+            VStack(spacing: 20) {
+                if !displayPubkey.isEmpty, let ndk {
+                    // Profile header
+                    VStack(spacing: 12) {
+                        NDKUIProfilePicture(ndk: ndk, pubkey: displayPubkey, size: 100)
 
-                            NDKUIDisplayName(ndk: ndk, pubkey: displayPubkey, fallbackStyle: .npub)
-                                .font(.title2)
-                                .fontWeight(.bold)
-                        }
-                        .padding()
-
-                        if isOwnProfile {
-                            Button {
-                                showEditProfile = true
-                            } label: {
-                                Text("Edit Profile")
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.bordered)
-                            .padding(.horizontal)
-                        }
-
-                        Divider()
-
-                        // User's posts
-                        if posts.isEmpty {
-                            Text("No posts yet")
-                                .foregroundStyle(.secondary)
-                                .padding()
-                        } else {
-                            LazyVStack(spacing: 0) {
-                                ForEach(posts) { post in
-                                    NDKUIEventView(
-                                        ndk: ndk,
-                                        event: post.event,
-                                        style: .feed,
-                                        showAuthor: false
-                                    )
-                                    .onEventTapped { _ in
-                                        navigationPath.append(ProfileThreadDestination(post: post))
-                                    }
-
-                                    Divider()
-                                }
-                            }
-                            .ndk(ndk)
-                            .onMentionTap { pubkey in
-                                navigationPath.append(ProfileDestination(pubkey: pubkey))
-                            }
-                        }
+                        NDKUIDisplayName(ndk: ndk, pubkey: displayPubkey, fallbackStyle: .npub)
+                            .font(.title2)
+                            .fontWeight(.bold)
                     }
-                }
-            }
-            .navigationTitle("Profile")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if isOwnProfile {
-                    ToolbarItem(placement: .primaryAction) {
+                    .padding()
+
+                    if isOwnProfile {
                         Button {
-                            showSettings = true
+                            showEditProfile = true
                         } label: {
-                            Image(systemName: "gearshape")
+                            Text("Edit Profile")
+                                .frame(maxWidth: .infinity)
                         }
+                        .buttonStyle(.bordered)
+                        .padding(.horizontal)
+                    }
+
+                    Divider()
+
+                    // User's posts
+                    if let posts = feedService?.posts, !posts.isEmpty {
+                        LazyVStack(spacing: 0) {
+                            ForEach(posts) { post in
+                                NDKUIEventView(
+                                    ndk: ndk,
+                                    event: post.event,
+                                    style: .feed,
+                                    showAuthor: false
+                                )
+
+                                Divider()
+                                    .padding(.leading, 16)
+                            }
+                        }
+                        .ndk(ndk)
+                    } else {
+                        Text("No posts yet")
+                            .foregroundStyle(.secondary)
+                            .padding()
                     }
                 }
             }
-            .navigationDestination(for: ProfileThreadDestination.self) { destination in
-                ThreadView(post: destination.post)
-            }
-            .navigationDestination(for: ProfileDestination.self) { destination in
-                ProfileView(pubkey: destination.pubkey)
-            }
-            .sheet(isPresented: $showEditProfile) {
-                NavigationStack {
-                    EditProfileView()
+        }
+        .navigationTitle("Profile")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if isOwnProfile {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showSettings = true
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
                 }
             }
-            .sheet(isPresented: $showSettings) {
-                NavigationStack {
-                    SettingsView()
-                }
+        }
+        .sheet(isPresented: $showEditProfile) {
+            NavigationStack {
+                EditProfileView()
             }
-            .task {
-                await loadProfile()
+        }
+        .sheet(isPresented: $showSettings) {
+            NavigationStack {
+                SettingsView()
             }
+        }
+        .task {
+            await loadProfile()
         }
     }
 
@@ -136,8 +122,7 @@ public struct ProfileView: View {
             return
         }
 
-        let service = FeedService(ndk: ndk)
-        await service.loadFeed(authors: [displayPubkey], limit: 30)
-        posts = service.posts
+        feedService = FeedService(ndk: ndk)
+        await feedService?.loadFeed(authors: [displayPubkey], limit: 30)
     }
 }

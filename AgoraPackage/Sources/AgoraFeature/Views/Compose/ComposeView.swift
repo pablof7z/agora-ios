@@ -63,6 +63,7 @@ public struct ComposeView: View {
                 }
             }
         }
+        .glassSheetBackground()
     }
 
     private func publish() async {

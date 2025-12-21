@@ -4,11 +4,12 @@ import SwiftUI
 
 struct NWCWalletSettingsView: View {
     @Environment(\.ndk) private var ndk
+    @Environment(\.pendingNWCUri) private var pendingNWCUri
 
     @State private var nwcManager: NWCWalletManager?
     @State private var connectionURI = ""
     @State private var isConnecting = false
-    @State private var showingQRScanner = false
+    @State private var showingPairingSheet = false
     @State private var errorMessage: String?
 
     var body: some View {
@@ -38,7 +39,16 @@ struct NWCWalletSettingsView: View {
                 }
 
                 if !manager.isConnected {
-                    Section("Connect") {
+                    Section("Quick Connect") {
+                        Button {
+                            showingPairingSheet = true
+                        } label: {
+                            Label("Connect with Wallet App", systemImage: "wallet.pass.fill")
+                        }
+                        .disabled(isConnecting)
+                    }
+
+                    Section("Manual Connect") {
                         TextField("nostr+walletconnect://...", text: $connectionURI)
                             .font(.system(.body, design: .monospaced))
                             .autocapitalization(.none)
@@ -47,7 +57,7 @@ struct NWCWalletSettingsView: View {
                         Button {
                             connectWithURI()
                         } label: {
-                            Label("Connect", systemImage: "link")
+                            Label("Connect with URI", systemImage: "link")
                         }
                         .disabled(connectionURI.isEmpty || isConnecting)
 
@@ -60,7 +70,7 @@ struct NWCWalletSettingsView: View {
                     }
 
                     Section {
-                        Text("Enter a NWC connection URI from your wallet (Alby, Mutiny, Zeus, etc.)")
+                        Text("Use Quick Connect to pair with Alby, Primal, or other NWC wallets. Or paste a connection URI manually.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -126,6 +136,20 @@ struct NWCWalletSettingsView: View {
         .task {
             guard let ndk else { return }
             nwcManager = NWCWalletManager(ndk: ndk)
+        }
+        .sheet(isPresented: $showingPairingSheet) {
+            NWCPairingView { uri in
+                connectionURI = uri
+                connectWithURI()
+                showingPairingSheet = false
+            }
+        }
+        .onChange(of: pendingNWCUri.wrappedValue) { _, newValue in
+            if let uri = newValue {
+                connectionURI = uri
+                connectWithURI()
+                pendingNWCUri.wrappedValue = nil
+            }
         }
     }
 

@@ -46,17 +46,11 @@ public struct MainTabView: View {
                 }
                 .tag(1)
 
-            NotificationsView()
-                .tabItem {
-                    Label("Notifications", systemImage: "bell")
-                }
-                .tag(2)
-
             WalletTabView()
                 .tabItem {
                     Label("Wallet", systemImage: "creditcard")
                 }
-                .tag(3)
+                .tag(2)
 
             NavigationStack {
                 ProfileView()
@@ -64,8 +58,9 @@ public struct MainTabView: View {
             .tabItem {
                 Label("Profile", systemImage: "person")
             }
-            .tag(4)
+            .tag(3)
         }
+        .glassTabBarBehavior()
         .task(id: settings.selectedRelay) {
             await loadRelayInfo()
         }

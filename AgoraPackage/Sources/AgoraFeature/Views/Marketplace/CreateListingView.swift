@@ -162,16 +162,30 @@ public struct CreateListingView: View {
                     Color.black.opacity(0.3)
                         .ignoresSafeArea()
                         .overlay {
-                            ProgressView("Publishing...")
-                                .padding()
-                                .background(.regularMaterial)
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                            publishingOverlay
                         }
                 }
             }
         }
+        .glassSheetBackground()
         .onChange(of: selectedPhotos) { _, newPhotos in
             Task { await uploadPhotos(newPhotos) }
+        }
+    }
+
+    @ViewBuilder
+    private var publishingOverlay: some View {
+        if #available(iOS 26.0, *) {
+            ProgressView("Publishing...")
+                .padding()
+                .background(.clear)
+                .glassEffect()
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+        } else {
+            ProgressView("Publishing...")
+                .padding()
+                .background(.regularMaterial)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
         }
     }
 

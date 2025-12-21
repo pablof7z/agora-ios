@@ -7,16 +7,17 @@ struct FloatingTabBar<T: Hashable & CaseIterable & Identifiable>: View where T.A
     @Namespace private var namespace
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(Array(T.allCases)) { item in
-                    tabButton(for: item)
+        GlassContainer {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Array(T.allCases)) { item in
+                        tabButton(for: item)
+                    }
                 }
+                .padding(.horizontal)
+                .padding(.vertical, 8)
             }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
         }
-        .background(.ultraThinMaterial)
     }
 
     @ViewBuilder
@@ -35,14 +36,26 @@ struct FloatingTabBar<T: Hashable & CaseIterable & Identifiable>: View where T.A
                 .padding(.vertical, 8)
                 .background {
                     if isSelected {
-                        Capsule()
-                            .fill(Color.accentColor)
-                            .matchedGeometryEffect(id: "tab", in: namespace)
+                        selectedBackground
                     }
                 }
                 .foregroundStyle(isSelected ? .white : .primary)
         }
         .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var selectedBackground: some View {
+        if #available(iOS 26.0, *) {
+            Capsule()
+                .fill(Color.accentColor)
+                .glassEffect(.regular.interactive())
+                .matchedGeometryEffect(id: "tab", in: namespace)
+        } else {
+            Capsule()
+                .fill(Color.accentColor)
+                .matchedGeometryEffect(id: "tab", in: namespace)
+        }
     }
 }
 

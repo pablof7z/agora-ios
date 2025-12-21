@@ -61,6 +61,7 @@ public struct AgoraSelectorSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .glassSheetBackground()
         .task {
             await loadAllRelayInfo()
         }

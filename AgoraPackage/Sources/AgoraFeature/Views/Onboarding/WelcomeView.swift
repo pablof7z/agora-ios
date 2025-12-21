@@ -6,9 +6,10 @@ public struct WelcomeView: View {
 
     public var body: some View {
         VStack(spacing: 24) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 80))
-                .foregroundStyle(.green)
+            Image("AgoraIcon", bundle: .main)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 120, height: 120)
 
             Text("You're All Set!")
                 .font(.title)

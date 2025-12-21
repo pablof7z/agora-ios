@@ -6,6 +6,11 @@ public struct CommunitySelectionView: View {
 
     public var body: some View {
         VStack(spacing: 24) {
+            Image("AgoraIcon", bundle: .main)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 80, height: 80)
+
             Text("Choose Your Community")
                 .font(.title2)
                 .fontWeight(.semibold)

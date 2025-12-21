@@ -8,6 +8,9 @@ struct AccountSettingsView: View {
 
     @State private var pubkey: String?
     @State private var npub: String?
+    @State private var hasBackup = false
+    @State private var showBackupSetup = false
+    @State private var showRecovery = false
 
     var body: some View {
         List {
@@ -50,6 +53,27 @@ struct AccountSettingsView: View {
                 }
             }
 
+            Section("Key Backup") {
+                Button {
+                    showBackupSetup = true
+                } label: {
+                    HStack {
+                        Label("Backup Your Key", systemImage: "key.fill")
+                        Spacer()
+                        if hasBackup {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(.green)
+                        }
+                    }
+                }
+
+                Button {
+                    showRecovery = true
+                } label: {
+                    Label("Recover Key", systemImage: "arrow.counterclockwise")
+                }
+            }
+
             Section {
                 Button(role: .destructive) {
                     ndk?.signer = nil
@@ -61,6 +85,12 @@ struct AccountSettingsView: View {
         }
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showBackupSetup) {
+            BackupSetupView()
+        }
+        .sheet(isPresented: $showRecovery) {
+            RecoveryView()
+        }
         .task {
             guard let ndk else { return }
             if let signer = ndk.signer {
@@ -69,6 +99,8 @@ struct AccountSettingsView: View {
                     npub = try? NDKUser(pubkey: pk, ndk: ndk).npub
                 }
             }
+            // Check for existing backup
+            hasBackup = (try? await MetadataPublisher.hasExistingBackup(ndk: ndk)) ?? false
         }
     }
 }

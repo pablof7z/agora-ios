@@ -83,15 +83,32 @@ public struct ListingCardView: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay {
             if listing.isSold {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        Text("SOLD")
-                            .font(.headline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .accessibilityLabel("Item sold")
+                soldOverlay
             }
+        }
+    }
+
+    @ViewBuilder
+    private var soldOverlay: some View {
+        if #available(iOS 26.0, *) {
+            RoundedRectangle(cornerRadius: 12)
+                .fill(.clear)
+                .glassEffect()
+                .overlay {
+                    Text("SOLD")
+                        .font(.headline)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityLabel("Item sold")
+        } else {
+            RoundedRectangle(cornerRadius: 12)
+                .fill(.ultraThinMaterial)
+                .overlay {
+                    Text("SOLD")
+                        .font(.headline)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityLabel("Item sold")
         }
     }
 }

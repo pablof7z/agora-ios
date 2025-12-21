@@ -149,7 +149,7 @@ struct NWCSetupView: View {
                     Text("Connect")
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .prominentGlassButton()
             .disabled(connectionURI.isEmpty || isConnecting)
 
             Spacer()
@@ -201,7 +201,7 @@ struct CashuSetupView: View {
                     Text("Connect Wallet")
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .prominentGlassButton()
             .disabled(isConnecting)
 
             Spacer()
@@ -264,7 +264,7 @@ struct SparkSetupView: View {
                             .frame(maxWidth: .infinity)
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentGlassButton()
                 .disabled(isCreating || isRestoring)
 
                 Button {
@@ -483,8 +483,7 @@ struct SparkWalletView: View {
                         Text("Receive")
                     }
                 }
-                .buttonStyle(.bordered)
-                .tint(.green)
+                .walletActionButton(tint: .green)
 
                 Button {
                     showingSend = true
@@ -495,8 +494,7 @@ struct SparkWalletView: View {
                         Text("Send")
                     }
                 }
-                .buttonStyle(.bordered)
-                .tint(.orange)
+                .walletActionButton(tint: .orange)
             }
 
             if manager.isLoading {
@@ -695,7 +693,7 @@ struct NWCWalletView: View {
                         Text("Receive")
                     }
                 }
-                .buttonStyle(.bordered)
+                .walletActionButton(tint: .green)
 
                 Button {
                     showingSend = true
@@ -706,7 +704,7 @@ struct NWCWalletView: View {
                         Text("Send")
                     }
                 }
-                .buttonStyle(.bordered)
+                .walletActionButton(tint: .orange)
             }
 
             Spacer()

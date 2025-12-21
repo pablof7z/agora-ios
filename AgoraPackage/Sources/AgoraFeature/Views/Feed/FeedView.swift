@@ -27,8 +27,11 @@ public struct FeedView: View {
 
     @State private var feedService: FeedService?
     @State private var showingCompose = false
+    @State private var showingNotifications = false
     @State private var selectedContentType: FeedContentType = .notes
     @State private var navigationPath = NavigationPath()
+    @State private var replyToPost: Post?
+    @State private var zapPost: Post?
 
     public init() {}
 
@@ -51,11 +54,28 @@ public struct FeedView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
-                        composeButton
+                        HStack(spacing: 16) {
+                            notificationsButton
+                            composeButton
+                        }
                     }
                 }
                 .sheet(isPresented: $showingCompose) {
-                    ComposeView()
+                    ComposeView(replyTo: replyToPost)
+                }
+                .onChange(of: showingCompose) { _, isPresented in
+                    if !isPresented {
+                        replyToPost = nil
+                    }
+                }
+                .sheet(item: $zapPost) { post in
+                    ZapSheet(post: post)
+                }
+                .sheet(isPresented: $showingNotifications) {
+                    NavigationStack {
+                        NotificationsView()
+                    }
+                    .glassSheetBackground()
                 }
                 .navigationDestination(for: ThreadDestination.self) { destination in
                     ThreadView(post: destination.post)
@@ -115,6 +135,7 @@ public struct FeedView: View {
                 ForEach(posts) { post in
                     postRow(ndk: ndk, post: post)
                     Divider()
+                        .padding(.leading, 68) // Indent to align with content (past avatar)
                 }
             }
             .ndk(ndk)
@@ -125,20 +146,48 @@ public struct FeedView: View {
         .refreshable {
             await loadFeed()
         }
+        .scrollContentBackground(.hidden)
+        .background(Color(.systemBackground))
     }
 
     @ViewBuilder
     private func postRow(ndk: NDK, post: Post) -> some View {
-        NDKUIEventView(
-            ndk: ndk,
-            event: post.event,
-            style: .feed
-        )
-        .onEventTapped { _ in
-            navigationPath.append(ThreadDestination(post: post))
-        }
-        .onAuthorTapped { pubkey in
-            navigationPath.append(ProfileDestination(pubkey: pubkey))
+        VStack(alignment: .leading, spacing: 0) {
+            NDKUIEventView(
+                ndk: ndk,
+                event: post.event,
+                style: .feed,
+                showInteractions: false
+            )
+            .onEventTapped { _ in
+                navigationPath.append(ThreadDestination(post: post))
+            }
+            .onAuthorTapped { pubkey in
+                navigationPath.append(ProfileDestination(pubkey: pubkey))
+            }
+
+            EventInteractionBar(
+                event: post.event,
+                onReply: {
+                    replyToPost = post
+                    showingCompose = true
+                },
+                onRepost: {
+                    Task {
+                        try? await InteractionService.repost(ndk: ndk, event: post.event)
+                    }
+                },
+                onReact: {
+                    Task {
+                        try? await InteractionService.react(ndk: ndk, to: post.event)
+                    }
+                },
+                onZap: {
+                    zapPost = post
+                }
+            )
+            .padding(.horizontal, 16)
+            .padding(.leading, 52) // Align with content (past avatar)
         }
     }
 
@@ -159,12 +208,22 @@ public struct FeedView: View {
         AgoraConstants.communityRelays.keys.sorted()
     }
 
+    private var notificationsButton: some View {
+        Button {
+            showingNotifications = true
+        } label: {
+            Image(systemName: "bell")
+        }
+        .glassToolbarButton()
+    }
+
     private var composeButton: some View {
         Button {
             showingCompose = true
         } label: {
             Image(systemName: "square.and.pencil")
         }
+        .glassToolbarButton()
     }
 
     private var currentCommunityName: String {
