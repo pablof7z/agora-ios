@@ -33,7 +33,15 @@ public final class FeedService {
 
         subscriptionTask?.cancel()
 
-        let subscription = ndk.subscribe(filter: filter, cachePolicy: .cacheWithNetwork)
+        // Build relay set if a specific relay is selected
+        let relaySet: Set<String>? = relay.map { Set([$0]) }
+
+        let subscription = ndk.subscribe(
+            filter: filter,
+            cachePolicy: .cacheWithNetwork,
+            relays: relaySet,
+            exclusiveRelays: relaySet != nil
+        )
 
         subscriptionTask = Task { @MainActor in
             for await event in subscription.eventsUntilEOSE {

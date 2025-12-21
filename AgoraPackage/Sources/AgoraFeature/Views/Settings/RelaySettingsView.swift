@@ -5,7 +5,7 @@ import SwiftUI
 struct RelaySettingsView: View {
     @Environment(\.ndk) private var ndk
 
-    @State private var relays: [RelayInfo] = []
+    @State private var relays: [RelayConnectionInfo] = []
     @State private var showAddRelay = false
     @State private var isLoading = true
 
@@ -86,27 +86,27 @@ struct RelaySettingsView: View {
         defer { isLoading = false }
 
         let poolRelays = await ndk.relays
-        var infos: [RelayInfo] = []
+        var infos: [RelayConnectionInfo] = []
 
         for relay in poolRelays {
             let state = await relay.connectionState
             let isConnected = state == .connected || state == .authenticated
-            infos.append(RelayInfo(url: relay.url, isConnected: isConnected))
+            infos.append(RelayConnectionInfo(url: relay.url, isConnected: isConnected))
         }
 
         relays = infos.sorted { $0.url < $1.url }
     }
 }
 
-struct RelayInfo: Identifiable {
+private struct RelayConnectionInfo: Identifiable {
     let url: String
     let isConnected: Bool
 
     var id: String { url }
 }
 
-struct RelayRowView: View {
-    let relay: RelayInfo
+private struct RelayRowView: View {
+    let relay: RelayConnectionInfo
     let onRemove: () -> Void
 
     var body: some View {

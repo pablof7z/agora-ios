@@ -27,6 +27,7 @@ public struct FeedView: View {
 
     @State private var feedService: FeedService?
     @State private var showingCompose = false
+    @State private var showingAgoraSelector = false
     @State private var selectedContentType: FeedContentType = .notes
     @State private var navigationPath = NavigationPath()
 
@@ -94,8 +95,13 @@ public struct FeedView: View {
                     }
                 }
             }
-            .navigationTitle("Agora")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    AgoraHeader(relayURL: settings.selectedRelay) {
+                        showingAgoraSelector = true
+                    }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         showingCompose = true
@@ -106,6 +112,9 @@ public struct FeedView: View {
             }
             .sheet(isPresented: $showingCompose) {
                 ComposeView()
+            }
+            .sheet(isPresented: $showingAgoraSelector) {
+                AgoraSelectorSheet()
             }
             .navigationDestination(for: ThreadDestination.self) { destination in
                 ThreadView(post: destination.post)
@@ -119,6 +128,11 @@ public struct FeedView: View {
             await loadFeed()
         }
         .onChange(of: selectedContentType) { _, _ in
+            Task {
+                await loadFeed()
+            }
+        }
+        .onChange(of: settings.selectedRelay) { _, _ in
             Task {
                 await loadFeed()
             }

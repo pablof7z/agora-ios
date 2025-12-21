@@ -18,13 +18,25 @@ public struct ContentView: View {
 }
 
 public struct MainTabView: View {
+    @Environment(SettingsManager.self) private var settings
     @State private var selectedTab = 0
+    @State private var relayInfo: RelayInfo?
 
     public var body: some View {
         TabView(selection: $selectedTab) {
             FeedView()
                 .tabItem {
-                    Label("Feed", systemImage: "house")
+                    Label {
+                        Text(tabLabel)
+                    } icon: {
+                        if relayInfo?.icon != nil {
+                            // When we have a relay icon, show a circle placeholder
+                            // (actual icon shown via overlay)
+                            Image(systemName: "circle.fill")
+                        } else {
+                            Image(systemName: "antenna.radiowaves.left.and.right")
+                        }
+                    }
                 }
                 .tag(0)
 
@@ -48,5 +60,27 @@ public struct MainTabView: View {
             }
             .tag(3)
         }
+        .task(id: settings.selectedRelay) {
+            await loadRelayInfo()
+        }
+    }
+
+    private var tabLabel: String {
+        if let name = relayInfo?.name {
+            return name
+        }
+        if let relay = settings.selectedRelay,
+           let community = AgoraConstants.communityRelays.values.first(where: { $0.relay == relay }) {
+            return community.name
+        }
+        return "Feed"
+    }
+
+    private func loadRelayInfo() async {
+        guard let relay = settings.selectedRelay else {
+            relayInfo = nil
+            return
+        }
+        relayInfo = await RelayInfoService.shared.getInfo(for: relay)
     }
 }
