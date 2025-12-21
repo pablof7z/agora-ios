@@ -3,7 +3,7 @@ import NDKSwiftCore
 
 @MainActor
 public final class InviteService {
-    private let ndk: NDK
+    nonisolated(unsafe) private let ndk: NDK
 
     public init(ndk: NDK) {
         self.ndk = ndk
