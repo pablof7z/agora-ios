@@ -14,8 +14,8 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(url: "https://github.com/pablof7z/NDKSwift", branch: "fix/gesture-conflict-issue-68"),
-        .package(url: "https://github.com/breez/breez-sdk-spark-swift", branch: "main"),
+        .package(url: "https://github.com/pablof7z/NDKSwift", branch: "master"),
+        .package(url: "https://github.com/breez/breez-sdk-spark-swift", from: "0.6.1"),
         .package(url: "https://github.com/Electric-Coin-Company/MnemonicSwift", from: "2.2.0"),
         .package(url: "https://github.com/open-telemetry/opentelemetry-swift", from: "1.10.0"),
     ],

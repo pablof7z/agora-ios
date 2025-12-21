@@ -1,5 +1,5 @@
 {
-  "originHash" : "e51803d97a1d1f3a13a5ceb8e54774352ee852005c04765a4d136c35670e4061",
+  "originHash" : "fb502aed0c8af8fad70bcdf96b637070d6cc5c492b8db19c9818aec843a43e76",
   "pins" : [
     {
       "identity" : "base58",
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/breez/breez-sdk-spark-swift",
       "state" : {
-        "branch" : "main",
-        "revision" : "3d06e6ffccaa8404f61eb083f68752902c4bcaff"
+        "revision" : "88c1a224d805bd360fe6fed8895444ff1118c3ed",
+        "version" : "0.6.3"
       }
     },
     {
@@ -105,8 +105,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pablof7z/NDKSwift",
       "state" : {
-        "branch" : "fix/gesture-conflict-issue-68",
-        "revision" : "a9ca68495f8581de7e3bac9cbc7b471e304adf09"
+        "branch" : "master",
+        "revision" : "d73d8a0fac96decb9ffbaad2acc0a0ccd1a2b6a4"
       }
     },
     {
@@ -305,6 +305,15 @@
       "state" : {
         "revision" : "fd929a6d8f7651ce0f63fc99397fd5762358cc29",
         "version" : "0.6.0"
+      }
+    },
+    {
+      "identity" : "swiftsvg",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/mchoe/SwiftSVG.git",
+      "state" : {
+        "revision" : "c3a8866a25ace169ee8e5c037670ba14aa59606f",
+        "version" : "2.3.2"
       }
     },
     {
