@@ -81,11 +81,13 @@ public struct OnboardingView: View {
     }
 
     private func publishProfile() async throws {
+        let name = profileName
+        let about = profileAbout
         _ = try await nostrManager.ndk.publish { builder in
             builder
                 .kind(0)
                 .content("""
-                {"name":"\(profileName)","about":"\(profileAbout)"}
+                {"name":"\(name)","about":"\(about)"}
                 """)
         }
     }
