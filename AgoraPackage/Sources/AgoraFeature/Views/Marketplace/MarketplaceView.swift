@@ -113,14 +113,14 @@ public struct MarketplaceView: View {
             marketplaceService = MarketplaceService(ndk: ndk)
             await loadListings()
         }
-        .onChange(of: selectedCategory) { _, _ in
-            Task { await loadListings() }
+        .task(id: selectedCategory) {
+            await loadListings()
         }
-        .onChange(of: searchText) { _, _ in
-            Task { await loadListings() }
+        .task(id: searchText) {
+            await loadListings()
         }
-        .onChange(of: settings.selectedRelay) { _, _ in
-            Task { await loadListings() }
+        .task(id: settings.selectedRelay) {
+            await loadListings()
         }
         .onDisappear {
             marketplaceService?.stopListening()
