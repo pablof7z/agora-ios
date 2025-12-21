@@ -30,7 +30,11 @@ public final class BlossomUploader {
 
         for server in AgoraConstants.blossomServers {
             do {
-                let url = URL(string: "\(server)/upload")!
+                guard let url = URL(string: "\(server)/upload") else {
+                    lastError = NSError(domain: "BlossomUploader", code: -2,
+                                       userInfo: [NSLocalizedDescriptionKey: "Invalid server URL: \(server)"])
+                    continue
+                }
                 var request = URLRequest(url: url)
                 request.httpMethod = "PUT"
                 request.setValue(mimeType, forHTTPHeaderField: "Content-Type")
