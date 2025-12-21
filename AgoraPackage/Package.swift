@@ -16,7 +16,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/pablof7z/NDKSwift", branch: "fix/gesture-conflict-issue-68"),
         .package(url: "https://github.com/breez/breez-sdk-spark-swift", branch: "main"),
-        .package(url: "https://github.com/pebble8888/MnemonicSwift", from: "2.2.0"),
+        .package(url: "https://github.com/Electric-Coin-Company/MnemonicSwift", from: "2.2.0"),
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
