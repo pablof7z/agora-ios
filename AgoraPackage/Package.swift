@@ -5,7 +5,7 @@ import PackageDescription
 
 let package = Package(
     name: "AgoraFeature",
-    platforms: [.iOS(.v17)],
+    platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
@@ -24,6 +24,7 @@ let package = Package(
             dependencies: [
                 .product(name: "NDKSwiftCore", package: "NDKSwift-z94ws0"),
                 .product(name: "NDKSwiftUI", package: "NDKSwift-z94ws0"),
+                .product(name: "NDKSwiftSQLite", package: "NDKSwift-z94ws0"),
             ]
         ),
         .testTarget(
