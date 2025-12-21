@@ -4,8 +4,6 @@ public struct WelcomeView: View {
     let invite: Invite?
     let onComplete: () async -> Void
 
-    @State private var isLoading = false
-
     public var body: some View {
         VStack(spacing: 24) {
             Image(systemName: "checkmark.circle.fill")
@@ -33,20 +31,13 @@ public struct WelcomeView: View {
             Spacer()
 
             Button {
-                isLoading = true
                 Task {
                     await onComplete()
-                    isLoading = false
                 }
             } label: {
-                if isLoading {
-                    ProgressView()
-                } else {
-                    Text("Get Started")
-                }
+                Text("Get Started")
             }
             .buttonStyle(.borderedProminent)
-            .disabled(isLoading)
         }
         .padding()
     }

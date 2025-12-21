@@ -1,9 +1,8 @@
 import Foundation
 import NDKSwiftCore
 
-@MainActor
 public final class InviteService {
-    nonisolated(unsafe) private let ndk: NDK
+    private let ndk: NDK
 
     public init(ndk: NDK) {
         self.ndk = ndk
@@ -19,9 +18,15 @@ public final class InviteService {
             tags: ["d": [code]]
         )
 
-        nonisolated(unsafe) let subscription = ndk.subscribe(filter: filter)
+        let subscription = ndk.subscribe(filter: filter, cachePolicy: .cacheWithNetwork)
 
-        guard let event = await subscription.first(timeout: 10.0) else {
+        var event: NDKEvent?
+        for await receivedEvent in subscription.eventsUntilEOSE {
+            event = receivedEvent
+            break
+        }
+
+        guard let event = event else {
             return nil
         }
 

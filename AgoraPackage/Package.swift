@@ -5,7 +5,7 @@ import PackageDescription
 
 let package = Package(
     name: "AgoraFeature",
-    platforms: [.iOS(.v17), .macOS(.v14)],
+    platforms: [.iOS(.v17)],
     products: [
         // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
@@ -14,7 +14,9 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(path: "/Users/pablofernandez/Work/NDKSwift-z94ws0"),
+        .package(url: "https://github.com/pablof7z/NDKSwift", branch: "fix/gesture-conflict-issue-68"),
+        .package(url: "https://github.com/breez/breez-sdk-spark-swift", branch: "main"),
+        .package(url: "https://github.com/pebble8888/MnemonicSwift", from: "2.2.0"),
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
@@ -22,9 +24,12 @@ let package = Package(
         .target(
             name: "AgoraFeature",
             dependencies: [
-                .product(name: "NDKSwiftCore", package: "NDKSwift-z94ws0"),
-                .product(name: "NDKSwiftUI", package: "NDKSwift-z94ws0"),
-                .product(name: "NDKSwiftSQLite", package: "NDKSwift-z94ws0"),
+                .product(name: "NDKSwiftCore", package: "NDKSwift"),
+                .product(name: "NDKSwiftUI", package: "NDKSwift"),
+                .product(name: "NDKSwiftNostrDB", package: "NDKSwift"),
+                .product(name: "NDKSwiftCashu", package: "NDKSwift"),
+                .product(name: "BreezSdkSpark", package: "breez-sdk-spark-swift"),
+                .product(name: "MnemonicSwift", package: "MnemonicSwift"),
             ]
         ),
         .testTarget(

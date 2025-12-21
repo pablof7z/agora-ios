@@ -4,25 +4,26 @@ import NDKSwiftCore
 @MainActor
 @Observable
 public final class FeedService {
-    nonisolated(unsafe) private let ndk: NDK
+    private let ndk: NDK
     private var subscriptionTask: Task<Void, Never>?
 
     public private(set) var posts: [Post] = []
-    public private(set) var isLoading = false
+    private var seenEventIds = Set<String>()
 
     public init(ndk: NDK) {
         self.ndk = ndk
     }
 
-    public func loadFeed(relay: String? = nil, authors: [String]? = nil, limit: Int = 50) async {
-        isLoading = true
-        defer { isLoading = false }
+    public func loadFeed(relay: String? = nil, authors: [String]? = nil, kinds: [Int]? = nil, limit: Int = 50) async {
+        seenEventIds.removeAll()
+
+        let feedKinds = kinds ?? [
+            AgoraConstants.EventKind.textNote,
+            AgoraConstants.EventKind.repost
+        ]
 
         var filter = NDKFilter(
-            kinds: [
-                AgoraConstants.EventKind.textNote,
-                AgoraConstants.EventKind.repost
-            ],
+            kinds: feedKinds,
             limit: limit
         )
 
@@ -32,20 +33,22 @@ public final class FeedService {
 
         subscriptionTask?.cancel()
 
-        let subscription = ndk.subscribe(
-            filter: filter,
-            cachePolicy: .cacheWithNetwork
-        )
+        let subscription = ndk.subscribe(filter: filter, cachePolicy: .cacheWithNetwork)
 
-        var loadedPosts: [Post] = []
+        subscriptionTask = Task { @MainActor in
+            for await event in subscription.eventsUntilEOSE {
+                guard !Task.isCancelled else { break }
 
-        for await eventBatch in subscription.events {
-            for event in eventBatch {
-                let post = Post(event: event)
-                loadedPosts.append(post)
+                if seenEventIds.insert(event.id).inserted {
+                    let post = Post(event: event)
+
+                    if let index = posts.firstIndex(where: { $0.createdAt < post.createdAt }) {
+                        posts.insert(post, at: index)
+                    } else {
+                        posts.append(post)
+                    }
+                }
             }
-
-            posts = loadedPosts.sorted { $0.createdAt > $1.createdAt }
         }
     }
 
@@ -56,10 +59,18 @@ public final class FeedService {
             tags: ["e": [postId]]
         )
 
-        nonisolated(unsafe) let subscription = ndk.subscribe(filter: filter)
-        let events = await subscription.collect(timeout: 10.0)
+        let subscription = ndk.subscribe(filter: filter, cachePolicy: .cacheWithNetwork)
+        var replies: [Post] = []
+        var seenReplyIds = Set<String>()
 
-        return events.map { Post(event: $0) }.sorted { $0.createdAt < $1.createdAt }
+        for await event in subscription.eventsUntilEOSE {
+            if seenReplyIds.insert(event.id).inserted {
+                let post = Post(event: event)
+                replies.append(post)
+            }
+        }
+
+        return replies.sorted { $0.createdAt < $1.createdAt }
     }
 
     public func stopListening() {

@@ -30,6 +30,15 @@ public enum AgoraConstants {
         "wss://relay.nostr.band",
     ]
 
+    // Breez API key for Spark wallet
+    public static let breezApiKey: String = "MIIBbzCCASGgAwIBAgIHPrdM6+5v5zAFBgMrZXAwEDEOMAwGA1UEAxMFQnJlZXowHhcNMjUxMjA5MTY0OTE1WhcNMzUxMjA3MTY0OTE1WjAyMRYwFAYDVQQKEw1TYW5pdHkgSXNsYW5kMRgwFgYDVQQDEw9QYWJsbyBGZXJuYW5kZXowKjAFBgMrZXADIQDQg/XL3yA8HKIgyimHU/Qbpxy0tvzris1fDUtEs6ldd6N4MHYwDgYDVR0PAQH/BAQDAgWgMAwGA1UdEwEB/wQCMAAwHQYDVR0OBBYEFNo5o+5ea0sNMlW/75VgGJCv2AcJMB8GA1UdIwQYMBaAFN6q1pJW843ndJIW/Ey2ILJrKJhrMBYGA1UdEQQPMA2BC3BmZXJAbWUuY29tMAUGAytlcANBAIXuxPsRXhdsnJGuzTHBu/5+gKlspwkCmUa0LUNvasjMRf6kpHkEUEL+4LptlVcVhz5kB+TRpDbHJhaYQu0dEAI="
+
+    // Blossom servers for media uploads
+    public static let blossomServers: [String] = [
+        "https://blossom.primal.net",
+        "https://nostr.build",
+    ]
+
     // Event kinds
     public enum EventKind {
         public static let textNote: Int = 1

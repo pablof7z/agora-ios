@@ -2,7 +2,6 @@ import SwiftUI
 import NDKSwiftCore
 
 public struct ContentView: View {
-    @Environment(NostrManager.self) private var nostrManager
     @Environment(SettingsManager.self) private var settings
 
     public init() {}
@@ -29,23 +28,25 @@ public struct MainTabView: View {
                 }
                 .tag(0)
 
-            Text("Notifications")
+            NotificationsView()
                 .tabItem {
                     Label("Notifications", systemImage: "bell")
                 }
                 .tag(1)
 
-            Text("Wallet")
+            WalletTabView()
                 .tabItem {
                     Label("Wallet", systemImage: "creditcard")
                 }
                 .tag(2)
 
-            Text("Profile")
-                .tabItem {
-                    Label("Profile", systemImage: "person")
-                }
-                .tag(3)
+            NavigationStack {
+                ProfileView()
+            }
+            .tabItem {
+                Label("Profile", systemImage: "person")
+            }
+            .tag(3)
         }
     }
 }

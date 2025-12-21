@@ -1,7 +1,10 @@
 import SwiftUI
+import NDKSwiftCore
 
 public struct OnboardingView: View {
-    @Environment(NostrManager.self) private var nostrManager
+    @Environment(NDK.self) private var ndk
+    @Environment(NDKAuthManager.self) private var authManager
+    @Environment(NDKProfileManager.self) private var profileManager
     @Environment(SettingsManager.self) private var settings
 
     @State private var currentStep = 0
@@ -61,8 +64,9 @@ public struct OnboardingView: View {
     private func completeOnboarding() async {
         do {
             // Create account if not authenticated
-            if !nostrManager.isAuthenticated {
-                _ = try await nostrManager.createAccount()
+            if !authManager.isAuthenticated {
+                let signer = try NDKPrivateKeySigner.generate()
+                _ = try await authManager.addSession(signer)
             }
 
             // Publish profile
@@ -70,7 +74,7 @@ public struct OnboardingView: View {
 
             // Accept invite if present
             if let invite = invite {
-                let inviteService = InviteService(ndk: nostrManager.ndk)
+                let inviteService = InviteService(ndk: ndk)
                 try await inviteService.acceptInvite(invite)
             }
 
@@ -83,12 +87,15 @@ public struct OnboardingView: View {
     private func publishProfile() async throws {
         let name = profileName
         let about = profileAbout
-        _ = try await nostrManager.ndk.publish { builder in
+        let (event, _) = try await ndk.publish { builder in
             builder
                 .kind(0)
                 .content("""
                 {"name":"\(name)","about":"\(about)"}
                 """)
         }
+
+        // Update profile manager cache with the new metadata
+        await profileManager.processMetadataEvent(event)
     }
 }

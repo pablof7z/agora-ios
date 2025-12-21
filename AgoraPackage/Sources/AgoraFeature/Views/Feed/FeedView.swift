@@ -1,53 +1,88 @@
 import SwiftUI
 import NDKSwiftCore
+import NDKSwiftUI
+
+public enum FeedContentType: String, CaseIterable, Identifiable {
+    case notes = "Notes"
+    case articles = "Articles"
+    case photos = "Photos"
+
+    public var id: String { rawValue }
+
+    var kinds: [Int] {
+        switch self {
+        case .notes:
+            return [AgoraConstants.EventKind.textNote]
+        case .articles:
+            return [30023] // Long-form content
+        case .photos:
+            return [20] // Kind 20 for photos/media
+        }
+    }
+}
 
 public struct FeedView: View {
-    @Environment(NostrManager.self) private var nostrManager
+    @Environment(NDK.self) private var ndk
     @Environment(SettingsManager.self) private var settings
 
     @State private var feedService: FeedService?
     @State private var showingCompose = false
-    @State private var selectedPost: Post?
+    @State private var selectedContentType: FeedContentType = .notes
+    @State private var navigationPath = NavigationPath()
 
     public init() {}
 
     public var body: some View {
-        NavigationStack {
-            Group {
+        NavigationStack(path: $navigationPath) {
+            VStack(spacing: 0) {
+                // Content type picker
+                Picker("Content", selection: $selectedContentType) {
+                    ForEach(FeedContentType.allCases) { type in
+                        Text(type.rawValue).tag(type)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+
+                Divider()
+
+                // Feed content
                 if let service = feedService {
-                    if service.isLoading && service.posts.isEmpty {
-                        ProgressView("Loading feed...")
-                    } else if service.posts.isEmpty {
+                    if service.posts.isEmpty {
                         ContentUnavailableView(
                             "No posts yet",
                             systemImage: "text.bubble",
-                            description: Text("Be the first to post!")
+                            description: Text("Pull to refresh")
                         )
                     } else {
                         ScrollView {
-                            LazyVStack(spacing: 1) {
+                            LazyVStack(spacing: 0) {
                                 ForEach(service.posts) { post in
-                                    PostCard(
-                                        post: post,
-                                        onReply: { selectedPost = post },
-                                        onRepost: { Task { await repost(post) } },
-                                        onReaction: { Task { await react(to: post) } },
-                                        onZap: { }
+                                    NDKUIEventView(
+                                        ndk: ndk,
+                                        event: post.event,
+                                        style: .feed
                                     )
-                                    .onTapGesture {
-                                        selectedPost = post
+                                    .onEventTapped { _ in
+                                        navigationPath.append(ThreadDestination(post: post))
+                                    }
+                                    .onAuthorTapped { pubkey in
+                                        navigationPath.append(ProfileDestination(pubkey: pubkey))
                                     }
 
                                     Divider()
                                 }
+                            }
+                            .ndk(ndk)
+                            .onMentionTap { pubkey in
+                                navigationPath.append(ProfileDestination(pubkey: pubkey))
                             }
                         }
                         .refreshable {
                             await loadFeed()
                         }
                     }
-                } else {
-                    ProgressView()
                 }
             }
             .navigationTitle("Agora")
@@ -63,46 +98,37 @@ public struct FeedView: View {
             .sheet(isPresented: $showingCompose) {
                 ComposeView()
             }
-            .sheet(item: $selectedPost) { post in
-                PostDetailView(post: post)
+            .navigationDestination(for: ThreadDestination.self) { destination in
+                ThreadView(post: destination.post)
+            }
+            .navigationDestination(for: ProfileDestination.self) { destination in
+                ProfileView(pubkey: destination.pubkey)
             }
         }
         .task {
-            feedService = FeedService(ndk: nostrManager.ndk)
+            feedService = FeedService(ndk: ndk)
             await loadFeed()
+        }
+        .onChange(of: selectedContentType) { _, _ in
+            Task {
+                await loadFeed()
+            }
         }
     }
 
     private func loadFeed() async {
-        await feedService?.loadFeed(relay: settings.selectedRelay)
+        await feedService?.loadFeed(
+            relay: settings.selectedRelay,
+            kinds: selectedContentType.kinds
+        )
     }
+}
 
-    private func repost(_ post: Post) async {
-        do {
-            let serialized = try post.event.serialize()
-            _ = try await nostrManager.ndk.publish { builder in
-                builder
-                    .kind(AgoraConstants.EventKind.repost)
-                    .content(serialized)
-                    .tag(["e", post.id])
-                    .tag(["p", post.authorPubkey])
-            }
-        } catch {
-            print("Repost error: \(error)")
-        }
-    }
+// Navigation destinations
+struct ThreadDestination: Hashable {
+    let post: Post
+}
 
-    private func react(to post: Post) async {
-        do {
-            _ = try await nostrManager.ndk.publish { builder in
-                builder
-                    .kind(AgoraConstants.EventKind.reaction)
-                    .content("+")
-                    .tag(["e", post.id])
-                    .tag(["p", post.authorPubkey])
-            }
-        } catch {
-            print("Reaction error: \(error)")
-        }
-    }
+struct ProfileDestination: Hashable {
+    let pubkey: String
 }

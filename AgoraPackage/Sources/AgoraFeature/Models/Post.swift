@@ -1,7 +1,15 @@
 import Foundation
 import NDKSwiftCore
 
-public struct Post: Identifiable, Sendable {
+public struct Post: Identifiable, Sendable, Hashable {
+    public static func == (lhs: Post, rhs: Post) -> Bool {
+        lhs.id == rhs.id
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+    }
+
     public let id: String
     public let event: NDKEvent
     public let authorPubkey: String

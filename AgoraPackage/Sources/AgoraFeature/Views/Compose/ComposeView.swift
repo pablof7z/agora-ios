@@ -3,7 +3,7 @@ import NDKSwiftCore
 import NDKSwiftUI
 
 public struct ComposeView: View {
-    @Environment(NostrManager.self) private var nostrManager
+    @Environment(NDK.self) private var ndk
     @Environment(\.dismiss) private var dismiss
 
     let replyTo: Post?
@@ -22,7 +22,7 @@ public struct ComposeView: View {
                     HStack {
                         Text("Replying to")
                             .foregroundStyle(.secondary)
-                        NDKUIDisplayName(ndk: nostrManager.ndk, pubkey: replyTo.authorPubkey, fallbackStyle: .npub)
+                        NDKUIDisplayName(ndk: ndk, pubkey: replyTo.authorPubkey, fallbackStyle: .npub)
                     }
                     .font(.caption)
                     .padding(.horizontal)
@@ -73,7 +73,7 @@ public struct ComposeView: View {
 
         do {
             if let replyTo = replyTo {
-                _ = try await nostrManager.ndk.publish { builder in
+                _ = try await ndk.publish { builder in
                     builder
                         .kind(AgoraConstants.EventKind.genericReply)
                         .content(contentToPublish)
@@ -81,7 +81,7 @@ public struct ComposeView: View {
                         .tag(["p", replyTo.authorPubkey])
                 }
             } else {
-                _ = try await nostrManager.ndk.publish { builder in
+                _ = try await ndk.publish { builder in
                     builder
                         .kind(AgoraConstants.EventKind.textNote)
                         .content(contentToPublish)
