@@ -14,8 +14,12 @@ public final class FeedService {
         self.ndk = ndk
     }
 
-    public func loadFeed(relay: String? = nil, authors: [String]? = nil, kinds: [Int]? = nil, limit: Int = 50) async {
+    public func loadFeed(relay: String? = nil, authors: [String]? = nil, kinds: [Int]? = nil, limit: Int = 50, clearExisting: Bool = false) async {
+        if clearExisting {
+            posts.removeAll()
+        }
         seenEventIds.removeAll()
+        seenEventIds = Set(posts.map { $0.id })
 
         let feedKinds = kinds ?? [
             AgoraConstants.EventKind.textNote,
@@ -44,18 +48,20 @@ public final class FeedService {
         )
 
         subscriptionTask = Task { @MainActor in
+            var newPosts: [Post] = []
+
             for await event in subscription.eventsUntilEOSE {
                 guard !Task.isCancelled else { break }
 
                 if seenEventIds.insert(event.id).inserted {
                     let post = Post(event: event)
-
-                    if let index = posts.firstIndex(where: { $0.createdAt < post.createdAt }) {
-                        posts.insert(post, at: index)
-                    } else {
-                        posts.append(post)
-                    }
+                    newPosts.append(post)
                 }
+            }
+
+            // Replace posts atomically after receiving all data
+            if !Task.isCancelled && !newPosts.isEmpty {
+                posts = newPosts.sorted { $0.createdAt > $1.createdAt }
             }
         }
     }

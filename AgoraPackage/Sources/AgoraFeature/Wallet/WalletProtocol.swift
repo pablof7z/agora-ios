@@ -1,15 +1,5 @@
 import Foundation
 
-public protocol WalletProtocol: Sendable {
-    var balance: Int64 { get async }
-    var isConnected: Bool { get }
-
-    func connect() async throws
-    func disconnect() async
-    func createInvoice(amountSats: Int64, description: String?) async throws -> String
-    func payInvoice(_ invoice: String) async throws
-}
-
 public enum WalletError: Error, LocalizedError {
     case notConnected
     case insufficientBalance

@@ -266,36 +266,29 @@ public final class NWCWalletManager {
         SecItemDelete(query as CFDictionary)
     }
 
-    /// List wallet transactions
-    ///
-    /// - Parameters:
-    ///   - from: Start date
-    ///   - until: End date
-    ///   - limit: Maximum number of transactions to return
-    ///   - offset: Number of transactions to skip
-    ///   - unpaid: Include unpaid invoices
-    ///   - type: Filter by transaction type (.incoming or .outgoing)
-    /// - Returns: Array of transactions
-    /// - Throws: `WalletError.notConnected` if not connected
-    public func listTransactions(
-        from: Date? = nil,
-        until: Date? = nil,
-        limit: Int? = nil,
-        offset: Int? = nil,
-        unpaid: Bool? = nil,
-        type: TransactionType? = nil
-    ) async throws -> sending [Transaction] {
-        guard isConnected, let wallet = nwcWallet else {
-            throw WalletError.notConnected
-        }
-
-        return try await wallet.listTransactions(
-            from: from,
-            until: until,
-            limit: limit,
-            offset: offset,
-            unpaid: unpaid,
-            type: type
-        )
-    }
+    // TECH DEBT: listTransactions is blocked by NDKSwiftCore Sendable issues
+    // Transaction and TransactionType are not marked Sendable in NDK, causing
+    // Swift 6 strict concurrency errors when crossing actor boundaries.
+    // Tracked in: NDKSwift - needs Transaction/TransactionType to be Sendable
+    //
+    // To enable:
+    // 1. Update NDKSwift to make Transaction: Sendable and TransactionType: Sendable
+    // 2. Uncomment the method below
+    //
+    // public func listTransactions(
+    //     from: Date? = nil,
+    //     until: Date? = nil,
+    //     limit: Int? = nil,
+    //     offset: Int? = nil,
+    //     unpaid: Bool? = nil,
+    //     type: TransactionType? = nil
+    // ) async throws -> [Transaction] {
+    //     guard isConnected, let wallet = nwcWallet else {
+    //         throw WalletError.notConnected
+    //     }
+    //     return try await wallet.listTransactions(
+    //         from: from, until: until, limit: limit,
+    //         offset: offset, unpaid: unpaid, type: type
+    //     )
+    // }
 }

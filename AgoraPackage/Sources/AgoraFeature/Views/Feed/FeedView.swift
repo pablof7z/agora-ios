@@ -27,7 +27,6 @@ public struct FeedView: View {
 
     @State private var feedService: FeedService?
     @State private var showingCompose = false
-    @State private var showingAgoraSelector = false
     @State private var selectedContentType: FeedContentType = .notes
     @State private var navigationPath = NavigationPath()
 
@@ -44,84 +43,26 @@ public struct FeedView: View {
     @ViewBuilder
     private func content(ndk: NDK) -> some View {
         NavigationStack(path: $navigationPath) {
-            VStack(spacing: 0) {
-                // Content type picker
-                Picker("Content", selection: $selectedContentType) {
-                    ForEach(FeedContentType.allCases) { type in
-                        Text(type.rawValue).tag(type)
+            feedContainer(ndk: ndk)
+                .toolbarTitleMenu {
+                    communityMenuContent
+                }
+                .navigationTitle(currentCommunityName)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        composeButton
                     }
                 }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-
-                Divider()
-
-                // Feed content
-                if let service = feedService {
-                    if service.posts.isEmpty {
-                        ContentUnavailableView(
-                            "No posts yet",
-                            systemImage: "text.bubble",
-                            description: Text("Pull to refresh")
-                        )
-                    } else {
-                        ScrollView {
-                            LazyVStack(spacing: 0) {
-                                ForEach(service.posts) { post in
-                                    NDKUIEventView(
-                                        ndk: ndk,
-                                        event: post.event,
-                                        style: .feed
-                                    )
-                                    .onEventTapped { _ in
-                                        navigationPath.append(ThreadDestination(post: post))
-                                    }
-                                    .onAuthorTapped { pubkey in
-                                        navigationPath.append(ProfileDestination(pubkey: pubkey))
-                                    }
-
-                                    Divider()
-                                }
-                            }
-                            .ndk(ndk)
-                            .onMentionTap { pubkey in
-                                navigationPath.append(ProfileDestination(pubkey: pubkey))
-                            }
-                        }
-                        .refreshable {
-                            await loadFeed()
-                        }
-                    }
+                .sheet(isPresented: $showingCompose) {
+                    ComposeView()
                 }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    AgoraHeader(relayURL: settings.selectedRelay) {
-                        showingAgoraSelector = true
-                    }
+                .navigationDestination(for: ThreadDestination.self) { destination in
+                    ThreadView(post: destination.post)
                 }
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        showingCompose = true
-                    } label: {
-                        Image(systemName: "square.and.pencil")
-                    }
+                .navigationDestination(for: ProfileDestination.self) { destination in
+                    ProfileView(pubkey: destination.pubkey)
                 }
-            }
-            .sheet(isPresented: $showingCompose) {
-                ComposeView()
-            }
-            .sheet(isPresented: $showingAgoraSelector) {
-                AgoraSelectorSheet()
-            }
-            .navigationDestination(for: ThreadDestination.self) { destination in
-                ThreadView(post: destination.post)
-            }
-            .navigationDestination(for: ProfileDestination.self) { destination in
-                ProfileView(pubkey: destination.pubkey)
-            }
         }
         .task {
             feedService = FeedService(ndk: ndk)
@@ -137,6 +78,104 @@ public struct FeedView: View {
                 await loadFeed()
             }
         }
+    }
+
+    @ViewBuilder
+    private func feedContainer(ndk: NDK) -> some View {
+        ZStack(alignment: .top) {
+            feedContent(ndk: ndk)
+
+            FloatingTabBar(selection: $selectedContentType) { type in
+                type.rawValue
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func feedContent(ndk: NDK) -> some View {
+        if let service = feedService {
+            if service.posts.isEmpty {
+                ContentUnavailableView(
+                    "No posts yet",
+                    systemImage: "text.bubble",
+                    description: Text("Pull to refresh")
+                )
+            } else {
+                feedScrollView(ndk: ndk, posts: service.posts)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func feedScrollView(ndk: NDK, posts: [Post]) -> some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                Color.clear.frame(height: 52)
+
+                ForEach(posts) { post in
+                    postRow(ndk: ndk, post: post)
+                    Divider()
+                }
+            }
+            .ndk(ndk)
+            .onMentionTap { pubkey in
+                navigationPath.append(ProfileDestination(pubkey: pubkey))
+            }
+        }
+        .refreshable {
+            await loadFeed()
+        }
+    }
+
+    @ViewBuilder
+    private func postRow(ndk: NDK, post: Post) -> some View {
+        NDKUIEventView(
+            ndk: ndk,
+            event: post.event,
+            style: .feed
+        )
+        .onEventTapped { _ in
+            navigationPath.append(ThreadDestination(post: post))
+        }
+        .onAuthorTapped { pubkey in
+            navigationPath.append(ProfileDestination(pubkey: pubkey))
+        }
+    }
+
+    @ViewBuilder
+    private var communityMenuContent: some View {
+        ForEach(sortedCommunityKeys, id: \.self) { key in
+            if let community = AgoraConstants.communityRelays[key] {
+                Button {
+                    settings.selectCommunity(key)
+                } label: {
+                    Label(community.name, systemImage: "antenna.radiowaves.left.and.right")
+                }
+            }
+        }
+    }
+
+    private var sortedCommunityKeys: [String] {
+        AgoraConstants.communityRelays.keys.sorted()
+    }
+
+    private var composeButton: some View {
+        Button {
+            showingCompose = true
+        } label: {
+            Image(systemName: "square.and.pencil")
+        }
+    }
+
+    private var currentCommunityName: String {
+        for (_, community) in AgoraConstants.communityRelays {
+            if community.relay == settings.selectedRelay {
+                return community.name
+            }
+        }
+        return settings.selectedRelay?
+            .replacingOccurrences(of: "wss://", with: "")
+            .replacingOccurrences(of: "/", with: "") ?? "Agora"
     }
 
     private func loadFeed() async {

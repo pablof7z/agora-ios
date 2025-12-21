@@ -16,7 +16,7 @@ public struct TracingSettingsView: View {
                 Text("Send distributed traces to Jaeger/OTLP endpoint for debugging and observability")
             }
 
-            Section("Jaeger/OTLP Endpoint") {
+            Section {
                 TextField("Endpoint URL", text: $endpointInput)
                     .textContentType(.URL)
                     .autocapitalization(.none)
@@ -29,6 +29,8 @@ public struct TracingSettingsView: View {
                     tracingService.jaegerEndpoint = endpointInput
                 }
                 .disabled(endpointInput == tracingService.jaegerEndpoint)
+            } header: {
+                Text("Jaeger/OTLP Endpoint")
             } footer: {
                 Text("Use HTTP/HTTPS endpoint for OTLP (e.g., http://localhost:4318 for Jaeger)")
                     .font(.caption)

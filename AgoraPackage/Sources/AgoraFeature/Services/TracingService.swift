@@ -1,8 +1,8 @@
 import Foundation
-import OpenTelemetryApi
+@preconcurrency import OpenTelemetryApi
 @preconcurrency import OpenTelemetrySdk
-import OpenTelemetryProtocolExporterHttp
-import OpenTelemetryProtocolExporterCommon
+@preconcurrency import OpenTelemetryProtocolExporterHttp
+@preconcurrency import OpenTelemetryProtocolExporterCommon
 
 @MainActor
 @Observable
