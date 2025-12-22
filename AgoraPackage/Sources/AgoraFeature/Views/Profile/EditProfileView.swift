@@ -72,14 +72,13 @@ public struct EditProfileView: View {
               let pubkey = try? await signer.pubkey else { return }
 
         let user = NDKUser(pubkey: pubkey, ndk: ndk)
+        let profile = user.profile  // New API: non-optional, auto-updates
 
-        if let profile = await user.profile {
-            name = profile.metadata?.name ?? ""
-            about = profile.metadata?.about ?? ""
-            picture = profile.metadata?.picture ?? ""
-            nip05 = profile.metadata?.nip05 ?? ""
-            lud16 = profile.metadata?.lud16 ?? ""
-        }
+        name = profile.name
+        about = profile.about
+        picture = profile.metadata?.picture ?? ""
+        nip05 = profile.nip05 ?? ""
+        lud16 = profile.lud16 ?? ""
     }
 
     private func saveProfile() async {
