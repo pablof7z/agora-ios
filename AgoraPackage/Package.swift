@@ -17,7 +17,7 @@ let package = Package(
         .package(url: "https://github.com/pablof7z/NDKSwift", branch: "master"),
         .package(url: "https://github.com/breez/breez-sdk-spark-swift", from: "0.6.1"),
         .package(url: "https://github.com/Electric-Coin-Company/MnemonicSwift", from: "2.2.0"),
-        .package(url: "https://github.com/open-telemetry/opentelemetry-swift", from: "1.10.0"),
+        .package(url: "https://github.com/open-telemetry/opentelemetry-swift", from: "2.3.0"),
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
