@@ -14,9 +14,10 @@ public enum FeedContentType: String, CaseIterable, Identifiable {
         case .notes:
             return [AgoraConstants.EventKind.textNote]
         case .articles:
-            return [30023] // Long-form content
+            return [AgoraConstants.EventKind.longForm]
         case .photos:
-            return [20] // Kind 20 for photos/media
+            // Include kind 1 to catch text notes with images (filtered client-side)
+            return [AgoraConstants.EventKind.photo, AgoraConstants.EventKind.textNote]
         }
     }
 }
@@ -28,10 +29,17 @@ public struct FeedView: View {
     @State private var feedService: FeedService?
     @State private var showingCompose = false
     @State private var showingNotifications = false
+    @State private var showingSettings = false
     @State private var selectedContentType: FeedContentType = .notes
     @State private var navigationPath = NavigationPath()
     @State private var replyToPost: Post?
     @State private var zapPost: Post?
+    @State private var showingAgoraSelector = false
+    @State private var selectedRelayInfo: RelayInfo?
+    @State private var scrollOffset: CGFloat = 0
+    @State private var previousScrollOffset: CGFloat = 0
+    @State private var isToolbarVisible = true
+    @State private var selectedPhoto: Post?
 
     public init() {}
 
@@ -47,20 +55,9 @@ public struct FeedView: View {
     private func content(ndk: NDK) -> some View {
         NavigationStack(path: $navigationPath) {
             feedContainer(ndk: ndk)
-                .toolbarTitleMenu {
-                    communityMenuContent
-                }
-                .navigationTitle(currentCommunityName)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .primaryAction) {
-                        notificationsButton
-                    }
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    composeFAB
-                        .padding(.trailing, 20)
-                        .padding(.bottom, 20)
+                .navigationBarHidden(true)
+                .sheet(isPresented: $showingAgoraSelector) {
+                    AgoraSelectorSheet()
                 }
                 .sheet(isPresented: $showingCompose) {
                     ComposeView(replyTo: replyToPost)
@@ -79,12 +76,59 @@ public struct FeedView: View {
                     }
                     .glassSheetBackground()
                 }
+                .sheet(isPresented: $showingSettings) {
+                    NavigationStack {
+                        SettingsView()
+                    }
+                    .glassSheetBackground()
+                }
+                .fullScreenCover(item: $selectedPhoto) { post in
+                    PhotoDetailView(
+                        ndk: ndk,
+                        post: post,
+                        onDismiss: { selectedPhoto = nil },
+                        onReply: {
+                            selectedPhoto = nil
+                            replyToPost = post
+                            showingCompose = true
+                        },
+                        onRepost: {
+                            Task {
+                                try? await InteractionService.repost(ndk: ndk, event: post.event)
+                            }
+                        },
+                        onReact: {
+                            Task {
+                                try? await InteractionService.react(ndk: ndk, to: post.event)
+                            }
+                        },
+                        onZap: {
+                            selectedPhoto = nil
+                            zapPost = post
+                        },
+                        onAuthorTap: {
+                            selectedPhoto = nil
+                            navigationPath.append(ProfileDestination(pubkey: post.event.pubkey))
+                        }
+                    )
+                }
                 .navigationDestination(for: ThreadDestination.self) { destination in
                     ThreadView(post: destination.post)
+                }
+                .navigationDestination(for: ArticleDestination.self) { destination in
+                    ArticleView(event: destination.event)
                 }
                 .navigationDestination(for: ProfileDestination.self) { destination in
                     ProfileView(pubkey: destination.pubkey)
                 }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            ComposeFAB {
+                replyToPost = nil
+                showingCompose = true
+            }
+            .padding(.trailing, 16)
+            .padding(.bottom, 20)
         }
         .task {
             feedService = FeedService(ndk: ndk)
@@ -95,22 +139,45 @@ public struct FeedView: View {
                 await loadFeed()
             }
         }
-        .onChange(of: settings.selectedRelay) { _, _ in
+        .onChange(of: settings.selectedRelay) { _, newRelay in
             Task {
                 await loadFeed()
+                await loadSelectedRelayInfo(relay: newRelay)
             }
+        }
+        .task(id: settings.selectedRelay) {
+            await loadSelectedRelayInfo(relay: settings.selectedRelay)
         }
     }
 
     @ViewBuilder
     private func feedContainer(ndk: NDK) -> some View {
-        ZStack(alignment: .top) {
-            feedContent(ndk: ndk)
-
-            FloatingTabBar(selection: $selectedContentType) { type in
-                type.rawValue
+        feedContent(ndk: ndk)
+            .overlay(alignment: .top) {
+                FloatingTabBar(selection: $selectedContentType) { type in
+                    type.rawValue
+                }
+                .opacity(isToolbarVisible ? 1 : 0)
+                .offset(y: isToolbarVisible ? 0 : -20)
+                .animation(.easeInOut(duration: 0.25), value: isToolbarVisible)
             }
-        }
+            .overlay(alignment: .topTrailing) {
+                HStack {
+                    relaySelectorButton
+                    HStack(spacing: 12) {
+                        settingsButton
+                        notificationsButton
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.ultraThinMaterial)
+                    .clipShape(Capsule())
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .opacity(isToolbarVisible ? 1 : 0)
+                .animation(.easeInOut(duration: 0.25), value: isToolbarVisible)
+            }
     }
 
     @ViewBuilder
@@ -130,39 +197,97 @@ public struct FeedView: View {
 
     @ViewBuilder
     private func feedScrollView(ndk: NDK, posts: [Post]) -> some View {
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                Color.clear.frame(height: 52)
+        switch selectedContentType {
+        case .photos:
+            PhotosGridView(
+                ndk: ndk,
+                posts: posts,
+                onPhotoTap: { post in
+                    selectedPhoto = post
+                },
+                onAuthorTap: { pubkey in
+                    navigationPath.append(ProfileDestination(pubkey: pubkey))
+                }
+            )
+            .refreshable {
+                await loadFeed()
+            }
 
-                ForEach(posts) { post in
-                    postRow(ndk: ndk, post: post)
-                    Divider()
-                        .padding(.leading, 68) // Indent to align with content (past avatar)
+        case .articles:
+            ArticleListView(
+                ndk: ndk,
+                posts: posts,
+                onArticleTap: { post in
+                    navigationPath.append(ArticleDestination(event: post.event))
+                },
+                onAuthorTap: { pubkey in
+                    navigationPath.append(ProfileDestination(pubkey: pubkey))
+                }
+            )
+            .refreshable {
+                await loadFeed()
+            }
+
+        case .notes:
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    Color.clear.frame(height: 52)
+
+                    ForEach(posts) { post in
+                        postRow(ndk: ndk, post: post)
+                        Divider()
+                            .padding(.leading, 68) // Indent to align with content (past avatar)
+                    }
+                }
+                .background(
+                    GeometryReader { geometry in
+                        Color.clear.preference(
+                            key: ScrollOffsetPreferenceKey.self,
+                            value: geometry.frame(in: .named("scroll")).minY
+                        )
+                    }
+                )
+                .ndk(ndk)
+                .onMentionTap { pubkey in
+                    navigationPath.append(ProfileDestination(pubkey: pubkey))
                 }
             }
-            .ndk(ndk)
-            .onMentionTap { pubkey in
-                navigationPath.append(ProfileDestination(pubkey: pubkey))
+            .coordinateSpace(name: "scroll")
+            .onPreferenceChange(ScrollOffsetPreferenceKey.self) { value in
+                handleScroll(offset: value)
             }
+            .refreshable {
+                await loadFeed()
+            }
+            .scrollContentBackground(.hidden)
+            .background(Color(.systemBackground))
         }
-        .refreshable {
-            await loadFeed()
-        }
-        .scrollContentBackground(.hidden)
-        .background(Color(.systemBackground))
     }
 
     @ViewBuilder
     private func postRow(ndk: NDK, post: Post) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 4) {
+            // Reply indicator if this is a reply
+            NDKUIReplyIndicator(ndk: ndk, event: post.event)
+                .onTap { replyToEvent in
+                    navigationPath.append(ThreadDestination(post: Post(event: replyToEvent)))
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+
             NDKUIEventView(
                 ndk: ndk,
                 event: post.event,
                 style: .feed,
                 showInteractions: false
             )
-            .onEventTapped { _ in
-                navigationPath.append(ThreadDestination(post: post))
+            .onEventTapped { event in
+                // Navigate to ArticleView for long-form content, ThreadView for everything else
+                if event.kind == AgoraConstants.EventKind.longForm {
+                    navigationPath.append(ArticleDestination(event: event))
+                } else {
+                    navigationPath.append(ThreadDestination(post: post))
+                }
             }
             .onAuthorTapped { pubkey in
                 navigationPath.append(ProfileDestination(pubkey: pubkey))
@@ -190,24 +315,28 @@ public struct FeedView: View {
             )
             .padding(.horizontal, 16)
             .padding(.leading, 52) // Align with content (past avatar)
+            .padding(.bottom, 4)
         }
     }
 
-    @ViewBuilder
-    private var communityMenuContent: some View {
-        ForEach(sortedCommunityKeys, id: \.self) { key in
-            if let community = AgoraConstants.communityRelays[key] {
-                Button {
-                    settings.selectCommunity(key)
-                } label: {
-                    Label(community.name, systemImage: "antenna.radiowaves.left.and.right")
-                }
-            }
+    private var relaySelectorButton: some View {
+        Button {
+            showingAgoraSelector = true
+        } label: {
+            RelayIconView(relayInfo: selectedRelayInfo)
+                .frame(width: 24, height: 24)
         }
+        .glassToolbarButton()
     }
 
-    private var sortedCommunityKeys: [String] {
-        AgoraConstants.communityRelays.keys.sorted()
+    private var settingsButton: some View {
+        Button {
+            showingSettings = true
+        } label: {
+            Image(systemName: "gearshape")
+                .font(.system(size: 18))
+        }
+        .buttonStyle(.plain)
     }
 
     private var notificationsButton: some View {
@@ -215,25 +344,9 @@ public struct FeedView: View {
             showingNotifications = true
         } label: {
             Image(systemName: "bell")
+                .font(.system(size: 18))
         }
-        .glassToolbarButton()
-    }
-
-    private var composeFAB: some View {
-        Button {
-            replyToPost = nil
-            showingCompose = true
-        } label: {
-            Image(systemName: "plus")
-                .font(.title2)
-                .fontWeight(.semibold)
-                .foregroundStyle(.white)
-                .frame(width: 56, height: 56)
-                .background(Color.accentColor)
-                .clipShape(Circle())
-                .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
-        }
-        .prominentGlassButton()
+        .buttonStyle(.plain)
     }
 
     private var currentCommunityName: String {
@@ -253,6 +366,38 @@ public struct FeedView: View {
             kinds: selectedContentType.kinds
         )
     }
+
+    private func loadSelectedRelayInfo(relay: String?) async {
+        guard let relay else {
+            selectedRelayInfo = nil
+            return
+        }
+        selectedRelayInfo = await RelayInfoService.shared.getInfo(for: relay)
+    }
+
+    private func handleScroll(offset: CGFloat) {
+        let delta = offset - previousScrollOffset
+        previousScrollOffset = offset
+
+        // Show toolbar when at the top or scrolling up
+        // Hide toolbar when scrolling down
+        if offset >= -10 {
+            // Near the top, always show
+            withAnimation(.easeInOut(duration: 0.25)) {
+                isToolbarVisible = true
+            }
+        } else if delta > 0 {
+            // Scrolling up
+            withAnimation(.easeInOut(duration: 0.25)) {
+                isToolbarVisible = true
+            }
+        } else if delta < -5 {
+            // Scrolling down (with threshold to avoid jitter)
+            withAnimation(.easeInOut(duration: 0.25)) {
+                isToolbarVisible = false
+            }
+        }
+    }
 }
 
 // Navigation destinations
@@ -260,6 +405,27 @@ struct ThreadDestination: Hashable {
     let post: Post
 }
 
+struct ArticleDestination: Hashable {
+    let event: NDKEvent
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(event.id)
+    }
+
+    static func == (lhs: ArticleDestination, rhs: ArticleDestination) -> Bool {
+        lhs.event.id == rhs.event.id
+    }
+}
+
 struct ProfileDestination: Hashable {
     let pubkey: String
+}
+
+// Scroll offset tracking
+struct ScrollOffsetPreferenceKey: PreferenceKey {
+    nonisolated(unsafe) static var defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
 }
